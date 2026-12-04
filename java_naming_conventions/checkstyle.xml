@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE checkstyle PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/checkstyle-1.3.dtd">
+
+<!--
+  Checkstyle Configuration for Java Naming Conventions
+  Enforces Google Java Style naming conventions
+-->
+<checkstyle>
+
+    <!-- Top-level configuration -->
+    <module name="Checker">
+
+        <!-- Enable/disable specific checks -->
+        <module name="Checker">
+
+            <!-- Configure these checks -->
+            <property name="charset" value="UTF-8"/>
+            <property name="tabWidth" value="4"/>
+            <property name="sourceVersion" value="11"/>
+
+        </module>
+
+        <!-- File header template -->
+        <module name="FileLength">
+            <property name="max" value="500"/>
+            <property name="comments" value="true"/>
+        </module>
+
+        <module name="FileTabCharacter"/>
+
+        <!-- IMPORTANT: Java Naming Convention Checks -->
+
+        <!-- Class naming convention: CapWords (PascalCase) -->
+        <module name="TypeName">
+            <property name="format" pattern="[A-Z][a-zA-Z0-9]*"/>
+            <property name="skipPackageNames" value="true"/>
+            <property name="allowFinalSubclasses" value="true"/>
+        </module>
+
+        <!-- Interface naming convention: CapWords (PascalCase) -->
+        <module name="InterfaceName">
+            <property name="format" pattern="[A-Z][a-zA-Z0-9]*"/>
+            <property name="skipPackageNames" value="true"/>
+        </module>
+
+        <!-- Method naming convention: lowerCamelCase -->
+        <module name="MethodName">
+            <property name="format" pattern="[a-z][a-zA-Z0-9]*"/>
+            <property name="allowGettersAndSetters" value="true"/>
+            <property name="ignoreAnnotations" value="true"/>
+            <property name="skipStaticMembers" value="false"/>
+        </module>
+
+        <!-- Constructor naming convention: matches class name -->
+        <module name="ConstructorName">
+            <property name="format" pattern="[A-Z][a-zA-Z0-9]*"/>
+        </module>
+
+        <!-- Field/variable naming convention: lowerCamelCase -->
+        <module name="VariableName">
+            <property name="format" pattern="[a-z][a-zA-Z0-9]*"/>
+            <property name="allowFinal" value="true"/>
+            <property name="allowTransient" value="true"/>
+            <property name="skipParameterNames" value="true"/>
+            <property name="skipAnnotations" value="true"/>
+        </module>
+
+        <!-- Constant naming convention: UPPER_SNAKE_CASE -->
+        <module name="ConstantName">
+            <property name="format" pattern="[A-Z][A-Z0-9_]*"/>
+            <property name="minimumConstantNameLength" value="3"/>
+            <property name="skipParameterNames" value="true"/>
+            <property name="skipAnnotations" value="true"/>
+        </module>
+
+        <!-- Package naming convention: lowercase with dots -->
+        <module name="PackageName">
+            <property name="format" pattern="[a-z][a-z0-9.]*"/>
+            <property name="allowTrailingUnderscore" value="false"/>
+        </module>
+
+        <!-- Exception naming convention: ends with "Exception" -->
+        <module name="ExceptionName">
+            <property name="format" pattern="[A-Z][a-zA-Z0-9]*Exception"/>
+        </module>
+
+        <!-- Enum naming convention: CapWords (PascalCase) -->
+        <module name="EnumName">
+            <property name="format" pattern="[A-Z][a-zA-Z0-9]*"/>
+        </module>
+
+        <!-- Inner class naming convention: CapWords -->
+        <module name="InnerTypeName">
+            <property name="format" pattern="[A-Z][a-zA-Z0-9]*"/>
+        </module>
+
+        <!-- Parameter naming convention: lowerCamelCase -->
+        <module name="ParamName">
+            <property name="format" pattern="[a-z][a-zA-Z0-9]*"/>
+            <property name="skipAnnotations" value="true"/>
+        </module>
+
+        <!-- Local variable naming convention: lowerCamelCase -->
+        <module name="LocalVariableName">
+            <property name="format" pattern="[a-z][a-zA-Z0-9]*"/>
+            <property name="allowFinal" value="true"/>
+        </module>
+
+        <!-- Logging field naming convention: m_log, log, etc. -->
+        <module name="LoggerName"/>
+
+        <!-- Tab indentation check -->
+        <module name="Indentation"/>
+
+        <!-- Import order check -->
+        <module name="AvoidDuplicateImports"/>
+
+        <!-- Regexp line length -->
+        <module name="RegexpLineLength">
+            <property name="max" value="200"/>
+        </module>
+
+        <!-- TODO/FIXME pattern check -->
+        <module name="OverseasCollections"/>
+
+    </module>
+
+</checkstyle>

@@ -1,0 +1,37 @@
+[project]
+name = "java_naming_conventions"
+description = "Java naming convention examples and validation"
+version = "1.0.0"
+python-version = "3.11"
+
+[tool.checkstyle]
+# Path to the checkstyle configuration file
+config_file = "checkstyle.xml"
+
+# Enable specific checks
+# Naming convention checks are configured in checkstyle.xml
+enable = ["TypeName", "InterfaceName", "MethodName", "ConstructorName",
+          "VariableName", "ConstantName", "PackageName", "ExceptionName",
+          "EnumName", "InnerTypeName", "ParamName", "LocalVariableName"]
+
+# Error severity levels
+severity = "error"
+
+# Configuration
+title = "Java Naming Conventions"
+
+[tool.checkstyle.loggers]
+# Console logger
+console = "true"
+
+# XML logger for CI/CD
+xml = "true"
+output = "checkstyle-result.xml"
+
+[tool.mypy]
+# mypy is for Python, not Java
+# This section is kept for Python module interop if needed
+
+[build-system]
+requires = ["checkstyle>=8.0"]
+build-backend = "checkstyle"
