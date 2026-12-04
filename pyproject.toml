@@ -1,0 +1,162 @@
+[project]
+name = "best_naming_conventions"
+description = "PEP 8 Naming Conventions examples and validator"
+requires-python = ">=3.8"
+version = "0.1.0"
+
+[tool.flake8]
+# Select which error codes to check
+select = ["E", "N", "W", "F"]
+
+# Disable specific checks if needed
+# ignore = E501, W503
+
+# Naming convention configuration
+[flake8.extension]
+n801 = flake8.namehints:N801
+n802 = flake8.namehints:N802
+n803 = flake8.namehints:N803
+n806 = flake8.namehints:N806
+
+# Custom naming convention messages
+[tool.flake8.messages.N801]
+text = "Constant should be UPPER_CASE with underscores: '{0}'"
+
+[tool.flake8.messages.N802]
+text = "Function should be lowercase_with_underscores (snake_case): '{0}'"
+
+[tool.flake8.messages.N803]
+text = "Class should be CapWords (PascalCase): '{0}'"
+
+[tool.flake8.messages.N806]
+text = "Module should be lowercase_with_underscores: '{0}'"
+
+[tool.pyright]
+# Report type usage errors
+reportTypeUsage = true
+
+# Report missing imports
+reportMissingImport = true
+
+# Report optional member access
+reportOptionalMemberAccess = true
+
+# Report optional call
+reportOptionalCall = true
+
+# Report optional subscription
+reportOptionalSubscription = true
+
+# Python version target
+pythonVersion = "3.8"
+
+# Report newline at end of file
+reportNewline = true
+
+# Report missing return type
+reportMissingReturnType = true
+
+# Report unknown instance variable
+reportUnknownVariableType = true
+
+# Report argument type mismatch
+reportArgumentType = true
+
+# Report return statement issue
+reportReturnStatement = true
+
+# Report basic total orderer comparison complex
+reportBasicTotalOrdererComparisonComplex = false
+
+# Report match total orderer comparison complex
+reportMatchTotalOrdererComparisonComplex = false
+
+# Report untyped def
+reportUntypedDef = true
+
+# Report untyped def parameters
+reportUntypedDefParameters = true
+
+# Report untyped calls
+reportUntypedCalls = true
+
+# Report untyped decorators
+reportUntypedDecorators = true
+
+# Report untyped dict assignment
+reportUntypedDictAssignment = true
+
+# Report untyped func defaults
+reportUntypedFuncDefaults = true
+
+# Report untyped list
+reportUntypedList = true
+
+# Report untyped dict
+reportUntypedDict = true
+
+# Report untyped class
+reportUntypedClass = true
+
+# Report untyped module
+reportUntypedModule = true
+
+# Report untyped exception
+reportUntypedException = true
+
+# Report untyped base class
+reportUntypedBaseClass = true
+
+# Report untyped container
+reportUntypedContainer = true
+
+# Report untyped dict keys values
+reportUntypedDictKeysValues = true
+
+# Report untyped dict set default
+reportUntypedDictSetDefault = true
+
+# Report untyped default
+reportUntypedDefault = true
+
+# Report untyped type parameter
+reportUntypedTypeParameter = true
+
+# Report untyped type alias
+reportUntypedTypeAlias = true
+
+# Report untyped generic
+reportUntypedGeneric = true
+
+# Report untyped literal
+reportUntypedLiteral = true
+
+# Report untyped raise
+reportUntypedRaise = true
+
+# Report untyped except
+reportUntypedExcept = true
+
+# Report untyped finally
+reportUntypedFinally = true
+
+# Report untyped with
+reportUntypedWith = true
+
+# Report untyped return
+reportUntypedReturn = true
+
+# Report untyped yield
+reportUntypedYield = true
+
+# Report untyped yield from
+reportUntypedYieldFrom = true
+
+# Report untyped import
+reportUntypedImport = true
+
+# Report untyped import from
+reportUntypedImportFrom = true
+
+# Report untyped star import
+reportUntypedStarImport = true
