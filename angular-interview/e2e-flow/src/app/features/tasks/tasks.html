@@ -1,0 +1,41 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Team tasks</h1>
+      <p class="hint">Signed in as {{ user()?.name }} ({{ user()?.email }})</p>
+    </div>
+  </header>
+
+  @if (tasksResource.isLoading()) {
+    <p class="muted" data-testid="loading">Loading tasks…</p>
+  } @else if (tasksResource.error()) {
+    <p class="error" role="alert">
+      Could not load tasks.
+      <button type="button" class="link" (click)="reload()">Retry</button>
+    </p>
+  } @else {
+    @if (actionError()) {
+      <p class="error" role="alert">{{ actionError() }}</p>
+    }
+
+    <ul class="tasks" data-testid="task-list">
+      @for (task of tasksResource.value(); track task.id) {
+        <li class="task" [class.done]="task.done" data-testid="task-item">
+          <button
+            type="button"
+            class="toggle"
+            [attr.aria-pressed]="task.done"
+            [attr.aria-label]="toggleLabel(task)"
+            (click)="toggle(task)"
+          >
+            {{ task.done ? '✓' : '○' }}
+          </button>
+          <a class="title link-title" [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+          <small class="owner">{{ task.owner }}</small>
+        </li>
+      } @empty {
+        <li class="muted">No tasks yet.</li>
+      }
+    </ul>
+  }
+</section>

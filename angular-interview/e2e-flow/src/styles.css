@@ -1,0 +1,27 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+code {
+  padding: 0.1rem 0.3rem;
+  background: #f1f5f9;
+  border-radius: 4px;
+  font-size: 0.85em;
+}

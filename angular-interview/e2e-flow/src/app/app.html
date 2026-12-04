@@ -1,0 +1,14 @@
+<header class="topbar">
+  <a class="brand" routerLink="/tasks">Taskboard</a>
+
+  @if (auth.isAuthenticated()) {
+    <div class="session">
+      <span class="who">{{ auth.user()?.email }}</span>
+      <button type="button" (click)="signOut()">Sign out</button>
+    </div>
+  }
+</header>
+
+<main>
+  <router-outlet />
+</main>

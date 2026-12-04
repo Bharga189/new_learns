@@ -1,0 +1,34 @@
+<section class="page">
+  <a routerLink="/tasks" class="back">← Back to tasks</a>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Task detail</p>
+      <h1>{{ task().title }}</h1>
+      <p class="hint">Owner: {{ task().owner }} · Status: {{ task().done ? 'Done' : 'Open' }}</p>
+    </div>
+  </header>
+
+  <label class="field">
+    <span>Notes</span>
+    <textarea
+      rows="5"
+      [value]="notes()"
+      (input)="onNotesChange($any($event.target).value)"
+      data-testid="task-notes"
+    ></textarea>
+  </label>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (saved()) {
+    <p class="saved" data-testid="saved-message">Notes saved.</p>
+  }
+
+  <div class="actions">
+    <button type="button" (click)="save()" [disabled]="saving() || !hasUnsavedChanges()" data-testid="save-notes">
+      {{ saving() ? 'Saving…' : 'Save notes' }}
+    </button>
+  </div>
+</section>
