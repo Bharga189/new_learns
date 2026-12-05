@@ -1,5 +1,5 @@
 # Template Method Pattern
-![Template Method animated diagram](images/diagram.jpg)
+![Template Method animated diagram](images/diagram.gif)
 
 **Intent:** Define the skeleton of an algorithm in an operation, deferring some steps to subclasses. Template Method lets subclasses redefine certain steps of an algorithm without changing the algorithm's structure.
 

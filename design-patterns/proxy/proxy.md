@@ -1,5 +1,5 @@
 # Proxy Pattern
-![Proxy animated diagram](images/diagram.jpg)
+![Proxy animated diagram](images/diagram.gif)
 
 **Intent:** Provide a surrogate or placeholder for another object to control access to it.
 

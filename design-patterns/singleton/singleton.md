@@ -1,5 +1,5 @@
 # Singleton Pattern
-![Singleton animated diagram](images/diagram.jpg)
+![Singleton animated diagram](images/diagram.gif)
 
 **Intent:** Ensure a class has only one instance and provide a global point of access to it.
 

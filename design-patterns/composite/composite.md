@@ -1,5 +1,5 @@
 # Composite Pattern
-![Composite animated diagram](images/diagram.jpg)
+![Composite animated diagram](images/diagram.gif)
 
 **Intent:** Compose objects into tree structures to represent part‑whole hierarchies. Composite lets clients treat individual objects and compositions of objects uniformly.
 

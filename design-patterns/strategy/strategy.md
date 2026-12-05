@@ -1,5 +1,5 @@
 # Strategy Pattern
-![Strategy animated diagram](images/diagram.jpg)
+![Strategy animated diagram](images/diagram.gif)
 
 **Intent:** Define a family of algorithms, encapsulate each one, and make them interchangeable. Strategy lets the algorithm vary independently from clients that use it.
 

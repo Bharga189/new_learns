@@ -1,5 +1,5 @@
 # Factory Method Pattern
-![Factory Method animated diagram](images/diagram.jpg)
+![Factory Method animated diagram](images/diagram.gif)
 
 **Intent:** Define an interface for creating an object, but let subclasses decide which class to instantiate. Let a class defer instantiation to subclasses.
 

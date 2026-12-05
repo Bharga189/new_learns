@@ -1,5 +1,5 @@
 # Flyweight Pattern
-![Flyweight animated diagram](images/diagram.jpg)
+![Flyweight animated diagram](images/diagram.gif)
 
 **Intent:** Use sharing to support large numbers of fine‑grained objects efficiently.
 

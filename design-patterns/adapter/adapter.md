@@ -1,5 +1,5 @@
 # Adapter Pattern
-![Adapter animated diagram](images/diagram.jpg)
+![Adapter animated diagram](images/diagram.gif)
 
 **Intent:** Convert the interface of a class into another interface clients expect. Adapter lets classes work together that couldn't otherwise because of incompatible interfaces.
 

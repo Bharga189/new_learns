@@ -1,5 +1,5 @@
 # Observer Pattern
-![Observer animated diagram](images/diagram.jpg)
+![Observer animated diagram](images/diagram.gif)
 
 **Intent:** Define a one‑to‑many dependency between objects so that when one object (subject) changes state, all its dependents (observers) are notified and updated automatically.
 

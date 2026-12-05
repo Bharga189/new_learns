@@ -1,5 +1,5 @@
 # Decorator Pattern
-![Decorator animated diagram](images/diagram.jpg)
+![Decorator animated diagram](images/diagram.gif)
 
 **Intent:** Attach additional responsibilities to an object dynamically. Decorators provide a flexible alternative to subclassing for extending functionality.
 

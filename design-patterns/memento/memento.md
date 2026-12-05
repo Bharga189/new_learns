@@ -1,5 +1,5 @@
 # Memento Pattern
-![Memento animated diagram](images/diagram.jpg)
+![Memento animated diagram](images/diagram.gif)
 
 **Intent:** Without exposing the object's internal state, capture and externalize an object's internal state so that the object can be restored to this state later.
 

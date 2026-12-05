@@ -1,5 +1,5 @@
 # Abstract Factory Pattern
-![Abstract Factory animated diagram](images/diagram.jpg)
+![Abstract Factory animated diagram](images/diagram.gif)
 
 **Intent:** Provide an interface for creating families of related or dependent objects without specifying their concrete classes.
 

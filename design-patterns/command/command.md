@@ -1,5 +1,5 @@
 # Command Pattern
-![Command animated diagram](images/diagram.jpg)
+![Command animated diagram](images/diagram.gif)
 
 **Intent:** Encapsulate a request as an object, thereby letting you parameterize clients with different requests, queue or log requests, and support undoable operations.
 

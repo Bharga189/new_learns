@@ -1,5 +1,5 @@
 # Facade Pattern
-![Facade animated diagram](images/diagram.jpg)
+![Facade animated diagram](images/diagram.gif)
 
 **Intent:** Provide a unified, high‑level interface to a subsystem, making it easier to use. Facade defines a higher‑level interface that makes the subsystem easier to use.
 

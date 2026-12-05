@@ -1,5 +1,5 @@
 # Iterator Pattern
-![Iterator animated diagram](images/diagram.jpg)
+![Iterator animated diagram](images/diagram.gif)
 
 **Intent:** Provide a way to access the elements of an aggregate object sequentially without exposing its underlying representation.
 
