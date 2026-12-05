@@ -13,10 +13,16 @@ To see the animation, open the image in a new tab and use a GIF‑making tool or
 
 ---
 
+### Generated Animated Images
+
+- **Observer**: ![Observer animation](https://www.codebuff.com/api/v1/generate-image/399aa2d8-8d38-41dd-98a6-393ac49f76b5.jpg)
+- **Strategy**: ![Strategy animation](https://www.codebuff.com/api/v1/generate-image/8d2b2eed-c265-45a9-904e-a5c6c7595e14.jpg)
+- **Decorator**: ![Decorator animation](https://www.codebuff.com/api/v1/generate-image/f6da15a8-5fef-46eb-8606-0275b819bc6c.jpg)
+
 ### How to add more animated moves
 
-1. **Generate a static image** for each pattern using the `generate_image` tool (or any image generator).  
-2. **Convert to GIF** using an external service (e.g., ezgif.com) or a local tool like `ffmpeg`.  
+1. **Generate a static image** for each pattern using the `generate_image` tool (or any image generator). 
+2. **Convert to GIF** using an external service (e.g., ezgif.com) or a local tool like `ffmpeg`. 
 3. **Embed the GIF** in the respective pattern file, e.g., `singleton.md`, like this:
 
    ```markdown
@@ -27,6 +33,7 @@ To see the animation, open the image in a new tab and use a GIF‑making tool or
 
 ### Next Steps (optional)
 
-- Generate animated diagrams for all 24 patterns.  
-- Host the GIFs in an `images/` folder inside `design-patterns/`.  
-- Add a small web viewer that plays the animations on hover.  
+- Generate animated diagrams for all 24 patterns. 
+- Host the GIFs in an `images/` folder inside `design-patterns/`. 
+- Add a small web viewer that plays the animations on hover. 
+  
