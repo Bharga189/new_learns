@@ -18,6 +18,9 @@ To see the animation, open the image in a new tab and use a GIF‑making tool or
 - **Observer**: ![Observer animation](https://www.codebuff.com/api/v1/generate-image/399aa2d8-8d38-41dd-98a6-393ac49f76b5.jpg)
 - **Strategy**: ![Strategy animation](https://www.codebuff.com/api/v1/generate-image/8d2b2eed-c265-45a9-904e-a5c6c7595e14.jpg)
 - **Decorator**: ![Decorator animation](https://www.codebuff.com/api/v1/generate-image/f6da15a8-5fef-46eb-8606-0275b819bc6c.jpg)
+- **Factory Method**: ![Factory Method animation](https://www.codebuff.com/api/v1/generate-image/6f5c673d-84be-4d7d-84cf-6f8c1c4b7f04.jpg)
+- **Builder**: ![Builder animation](https://www.codebuff.com/api/v1/generate-image/e404109e-65bb-4f57-b112-1c4e1f8ac1b4.jpg)
+- **Prototype**: ![Prototype animation](https://www.codebuff.com/api/v1/generate-image/057e232a-0d47-4766-a180-ac3206d6be89.jpg)
 
 ### How to add more animated moves
 
