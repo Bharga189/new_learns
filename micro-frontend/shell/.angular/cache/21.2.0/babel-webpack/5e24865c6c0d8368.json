@@ -1,1 +1,0 @@
-{"ast":null,"code":"export const routes = [{\n  path: 'remote-widget',\n  loadChildren: () => import('remote/RemoteModule').then(m => m.RemoteModule)\n}, {\n  path: '',\n  redirectTo: '/remote-widget',\n  pathMatch: 'full'\n}];","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}
