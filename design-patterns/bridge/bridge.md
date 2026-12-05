@@ -1,4 +1,5 @@
 # Bridge Pattern
+![Bridge animated diagram](images/diagram.jpg)
 
 **Intent:** Decouple an abstraction from its implementation so that the two can vary independently.
 
