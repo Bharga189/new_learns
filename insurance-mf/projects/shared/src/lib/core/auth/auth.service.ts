@@ -1,51 +1,63 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, delay, map, of, tap, throwError } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { BehaviorSubject, Observable, catchError, map, tap, throwError } from 'rxjs';
 import { StorageService } from '../services/storage.service';
+import { API_BASE_URL } from '../config/api.config';
 import { User, UserRole } from '../models/insurance.models';
 
 const SESSION_KEY = 'safeguard.session';
 
-const DEMO_USERS: { email: string; password: string; user: User }[] = [
-  {
-    email: 'admin@safeguard.io', password: 'admin123',
-    user: { id: 'u1', name: 'Priya Nair', email: 'admin@safeguard.io', role: 'admin', token: 'demo-admin-token' }
-  },
-  {
-    email: 'agent@safeguard.io', password: 'agent123',
-    user: { id: 'u2', name: 'Marcus Lee', email: 'agent@safeguard.io', role: 'agent', token: 'demo-agent-token' }
-  },
-  {
-    email: 'customer@safeguard.io', password: 'customer123',
-    user: { id: 'u3', name: 'Aarav Sharma', email: 'customer@safeguard.io', role: 'customer', token: 'demo-customer-token' }
-  }
-];
+interface LoginResponse {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  token: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly storage = inject(StorageService);
+  private readonly baseUrl = inject(API_BASE_URL);
+
   private currentUser: BehaviorSubject<User | null>;
   readonly currentUser$: Observable<User | null>;
   readonly isAuthenticated$: Observable<boolean>;
   readonly role$: Observable<UserRole | null>;
 
-  constructor(private storage: StorageService) {
+  constructor() {
     this.currentUser = new BehaviorSubject<User | null>(this.restoreSession());
     this.currentUser$ = this.currentUser.asObservable();
     this.isAuthenticated$ = this.currentUser$.pipe(map((u) => !!u));
     this.role$ = this.currentUser$.pipe(map((u) => u?.role ?? null));
   }
 
+  /** Authenticates against the auth-service and stores the issued JWT. */
   login(email: string, password: string): Observable<User> {
-    const match = DEMO_USERS.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
-    );
-    if (!match) {
-      return throwError(() => new Error('Invalid email or password. Try one of the demo accounts shown below.'));
-    }
-    return of(match.user).pipe(
-      delay(300),
+    return this.http.post<LoginResponse>(`${this.baseUrl}/api/auth/login`, {
+      email: email.trim(),
+      password
+    }).pipe(
+      map((response) => ({
+        id: response.id,
+        name: response.name,
+        email: response.email,
+        role: response.role,
+        token: response.token
+      })),
       tap((user) => {
         this.storage.set(SESSION_KEY, user);
         this.currentUser.next(user);
+      }),
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 401) {
+          return throwError(() => new Error('Invalid email or password.'));
+        }
+        if (error.status === 0) {
+          return throwError(() => new Error('Cannot reach the SafeGuard API. Is the gateway running on port 8080?'));
+        }
+        return throwError(() => new Error('Sign-in failed. Please try again.'));
       })
     );
   }
@@ -59,11 +71,22 @@ export class AuthService {
     return this.currentUser.value;
   }
 
+  get token(): string | null {
+    return this.currentUser.value?.token ?? null;
+  }
+
   hasRole(...roles: UserRole[]): boolean {
     return !!this.currentUser.value && roles.includes(this.currentUser.value.role);
   }
 
   private restoreSession(): User | null {
-    return this.storage.get<User>(SESSION_KEY) ?? null;
+    const user = this.storage.get<User>(SESSION_KEY);
+    if (!user) return null;
+    // Drop sessions saved by the old in-memory login, which used fake tokens.
+    if (user.token?.split('.').length !== 3) {
+      this.storage.remove(SESSION_KEY);
+      return null;
+    }
+    return user;
   }
 }

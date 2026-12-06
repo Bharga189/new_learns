@@ -1,0 +1,23 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: dashboard-service
+
+app:
+  services:
+    policies: ${POLICY_SERVICE_URL:http://localhost:8083}
+    claims: ${CLAIM_SERVICE_URL:http://localhost:8084}
+    customers: ${CUSTOMER_SERVICE_URL:http://localhost:8082}
+    payments: ${PAYMENT_SERVICE_URL:http://localhost:8085}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

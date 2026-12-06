@@ -197,7 +197,10 @@
           "options": {
             "buildTarget": "policies:build",
             "port": 4201,
-            "publicHost": "http://localhost:4201"
+            "publicHost": "http://localhost:4201",
+            "headers": {
+              "Access-Control-Allow-Origin": "*"
+            }
           },
           "configurations": {
             "production": {
@@ -299,7 +302,10 @@
           "options": {
             "buildTarget": "claims:build",
             "port": 4202,
-            "publicHost": "http://localhost:4202"
+            "publicHost": "http://localhost:4202",
+            "headers": {
+              "Access-Control-Allow-Origin": "*"
+            }
           },
           "configurations": {
             "production": {
@@ -401,7 +407,10 @@
           "options": {
             "buildTarget": "customers:build",
             "port": 4203,
-            "publicHost": "http://localhost:4203"
+            "publicHost": "http://localhost:4203",
+            "headers": {
+              "Access-Control-Allow-Origin": "*"
+            }
           },
           "configurations": {
             "production": {
@@ -503,7 +512,10 @@
           "options": {
             "buildTarget": "payments:build",
             "port": 4204,
-            "publicHost": "http://localhost:4204"
+            "publicHost": "http://localhost:4204",
+            "headers": {
+              "Access-Control-Allow-Origin": "*"
+            }
           },
           "configurations": {
             "production": {

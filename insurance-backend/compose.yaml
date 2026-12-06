@@ -1,0 +1,146 @@
+name: safeguard-insurance
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: safeguard
+      POSTGRES_PASSWORD: safeguard
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safeguard -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      args:
+        SERVICE: auth-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/insurance_auth
+      DB_USER: safeguard
+      DB_PASSWORD: safeguard
+      JWT_SECRET: local-development-safeguard-jwt-secret-change-me-2026
+    ports:
+      - "8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  customer-service:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      args:
+        SERVICE: customer-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/insurance_customers
+      DB_USER: safeguard
+      DB_PASSWORD: safeguard
+    ports:
+      - "8082:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  policy-service:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      args:
+        SERVICE: policy-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/insurance_policies
+      DB_USER: safeguard
+      DB_PASSWORD: safeguard
+    ports:
+      - "8083:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  claim-service:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      args:
+        SERVICE: claim-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/insurance_claims
+      DB_USER: safeguard
+      DB_PASSWORD: safeguard
+    ports:
+      - "8084:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      args:
+        SERVICE: payment-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/insurance_payments
+      DB_USER: safeguard
+      DB_PASSWORD: safeguard
+    ports:
+      - "8085:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dashboard-service:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      args:
+        SERVICE: dashboard-service
+    environment:
+      POLICY_SERVICE_URL: http://policy-service:8080
+      CLAIM_SERVICE_URL: http://claim-service:8080
+      CUSTOMER_SERVICE_URL: http://customer-service:8080
+      PAYMENT_SERVICE_URL: http://payment-service:8080
+    ports:
+      - "8086:8080"
+    depends_on:
+      - policy-service
+      - claim-service
+      - customer-service
+      - payment-service
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: container/Containerfile
+      args:
+        SERVICE: api-gateway
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:8080
+      CUSTOMER_SERVICE_URL: http://customer-service:8080
+      POLICY_SERVICE_URL: http://policy-service:8080
+      CLAIM_SERVICE_URL: http://claim-service:8080
+      PAYMENT_SERVICE_URL: http://payment-service:8080
+      DASHBOARD_SERVICE_URL: http://dashboard-service:8080
+      JWT_SECRET: local-development-safeguard-jwt-secret-change-me-2026
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - customer-service
+      - policy-service
+      - claim-service
+      - payment-service
+      - dashboard-service
+
+volumes:
+  postgres-data:

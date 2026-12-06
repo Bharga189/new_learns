@@ -1,4 +1,5 @@
 export * from './lib/core/models/insurance.models';
+export * from './lib/core/config/api.config';
 export * from './lib/core/services/api.service';
 export * from './lib/core/services/storage.service';
 export * from './lib/core/services/notification.service';

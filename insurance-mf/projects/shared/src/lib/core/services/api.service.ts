@@ -1,116 +1,213 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, delay, map, of, tap } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { BehaviorSubject, Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import {
   Claim, ClaimStatus, Customer, DashboardStats, Payment, PaymentStatus, Policy, PolicyStatus
 } from '../models/insurance.models';
-import { CLAIMS, CUSTOMERS, PAYMENTS, POLICIES } from '../../ui/utils/mock-data';
-
-const LATENCY = 180;
-const uid = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 8)}`;
-const today = () => new Date().toISOString().slice(0, 10);
+import { API_BASE_URL } from '../config/api.config';
 
 /**
- * In-memory API used by every feature module. In a real system this would be
- * replaced by HttpClient calls; the public surface is intentionally identical
- * so feature modules never care where data comes from.
+ * Gateway-backed API used by every feature module. Each method maps to a REST
+ * endpoint exposed by the Spring Boot microservices through the API gateway. A
+ * bearer token is attached by AuthInterceptor, so nothing here handles auth.
+ *
+ * Lists are also cached in memory so synchronous helpers such as
+ * customerName() and policyNumber() keep working in table/column formatters.
  */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  private customers = new BehaviorSubject<Customer[]>([...CUSTOMERS]);
-  private policies = new BehaviorSubject<Policy[]>([...POLICIES]);
-  private claims = new BehaviorSubject<Claim[]>([...CLAIMS]);
-  private payments = new BehaviorSubject<Payment[]>([...PAYMENTS]);
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = inject(API_BASE_URL);
 
-  readonly customers$ = this.customers.asObservable();
-  readonly policies$ = this.policies.asObservable();
-  readonly claims$ = this.claims.asObservable();
-  readonly payments$ = this.payments.asObservable();
+  private customers: Customer[] = [];
+  private policies: Policy[] = [];
+  private claims: Claim[] = [];
+  private payments: Payment[] = [];
+
+  private readonly customersSubject = new BehaviorSubject<Customer[]>([]);
+  private readonly policiesSubject = new BehaviorSubject<Policy[]>([]);
+  private readonly claimsSubject = new BehaviorSubject<Claim[]>([]);
+  private readonly paymentsSubject = new BehaviorSubject<Payment[]>([]);
+
+  readonly customers$ = this.customersSubject.asObservable();
+  readonly policies$ = this.policiesSubject.asObservable();
+  readonly claims$ = this.claimsSubject.asObservable();
+  readonly payments$ = this.paymentsSubject.asObservable();
 
   // ---------------------------------------------------------------------------
   // Customers
   // ---------------------------------------------------------------------------
   getCustomers(): Observable<Customer[]> {
-    return this.customers$.pipe(delay(LATENCY));
+    return this.http.get<Customer[]>(this.url('/api/customers')).pipe(
+      tap((rows) => this.setCustomers(rows))
+    );
   }
 
   getCustomer(id: string): Observable<Customer | undefined> {
-    return this.customers$.pipe(map((rows) => rows.find((c) => c.id === id)));
+    return this.http.get<Customer>(this.url(`/api/customers/${id}`)).pipe(
+      tap((customer) => this.setCustomers(this.upsert(this.customers, customer))),
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 404) return of(undefined);
+        throw error;
+      })
+    );
   }
 
   createCustomer(input: Omit<Customer, 'id' | 'createdAt'>): Observable<Customer> {
-    const customer: Customer = { ...input, id: uid('c'), createdAt: today() };
-    return of(customer).pipe(
-      delay(LATENCY),
-      tap(() => this.customers.next([customer, ...this.customers.value]))
+    return this.http.post<Customer>(this.url('/api/customers'), {
+      firstName: input.firstName,
+      lastName: input.lastName,
+      email: input.email,
+      phone: input.phone,
+      address: input.address,
+      dateOfBirth: input.dateOfBirth,
+      status: input.status
+    }).pipe(
+      tap((customer) => this.setCustomers(this.upsert(this.customers, customer)))
     );
   }
 
   updateCustomer(id: string, changes: Partial<Customer>): Observable<Customer> {
-    const updated = this.customers.value.map((c) => (c.id === id ? { ...c, ...changes } : c));
-    const customer = updated.find((c) => c.id === id)!;
-    return of(customer).pipe(delay(LATENCY), tap(() => this.customers.next(updated)));
+    return this.loadCustomer(id).pipe(
+      switchMap((customer) => this.http.put<Customer>(this.url(`/api/customers/${id}`), {
+        firstName: changes.firstName ?? customer.firstName,
+        lastName: changes.lastName ?? customer.lastName,
+        email: changes.email ?? customer.email,
+        phone: changes.phone ?? customer.phone,
+        address: changes.address ?? customer.address,
+        dateOfBirth: changes.dateOfBirth ?? customer.dateOfBirth,
+        status: changes.status ?? customer.status
+      })),
+      tap((customer) => this.setCustomers(this.upsert(this.customers, customer)))
+    );
   }
 
   // ---------------------------------------------------------------------------
   // Policies
   // ---------------------------------------------------------------------------
   getPolicies(): Observable<Policy[]> {
-    return this.policies$.pipe(delay(LATENCY));
+    return forkJoin({
+      policies: this.http.get<Policy[]>(this.url('/api/policies')),
+      customers: this.http.get<Customer[]>(this.url('/api/customers'))
+    }).pipe(
+      tap(({ policies, customers }) => {
+        this.setCustomers(customers);
+        this.setPolicies(policies);
+      }),
+      map(({ policies }) => policies)
+    );
   }
 
   getPolicy(id: string): Observable<Policy | undefined> {
-    return this.policies$.pipe(map((rows) => rows.find((p) => p.id === id)));
+    return forkJoin({
+      policy: this.http.get<Policy>(this.url(`/api/policies/${id}`)).pipe(
+        catchError((error: HttpErrorResponse) => {
+          if (error.status === 404) return of(null);
+          throw error;
+        })
+      ),
+      customers: this.http.get<Customer[]>(this.url('/api/customers'))
+    }).pipe(
+      tap(({ customers }) => this.setCustomers(customers)),
+      tap(({ policy }) => {
+        if (policy) this.setPolicies(this.upsert(this.policies, policy));
+      }),
+      map(({ policy }) => policy ?? undefined)
+    );
   }
 
   createPolicy(input: Omit<Policy, 'id' | 'createdAt' | 'policyNumber'>): Observable<Policy> {
-    const policy: Policy = {
-      ...input,
-      id: uid('p'),
-      policyNumber: `${input.type.slice(0, 4).toUpperCase()}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      createdAt: today()
-    };
-    return of(policy).pipe(delay(LATENCY), tap(() => this.policies.next([policy, ...this.policies.value])));
+    return this.http.post<Policy>(this.url('/api/policies'), {
+      customerId: input.customerId,
+      type: input.type,
+      coverageAmount: input.coverageAmount,
+      premium: input.premium,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      status: input.status,
+      description: input.description
+    }).pipe(
+      tap((policy) => this.setPolicies(this.upsert(this.policies, policy)))
+    );
   }
 
   updatePolicy(id: string, changes: Partial<Policy>): Observable<Policy> {
-    const updated = this.policies.value.map((p) => (p.id === id ? { ...p, ...changes } : p));
-    return of(updated.find((p) => p.id === id)!).pipe(
-      delay(LATENCY),
-      tap(() => this.policies.next(updated))
+    return this.loadPolicy(id).pipe(
+      switchMap((policy) => this.http.put<Policy>(this.url(`/api/policies/${id}`), {
+        customerId: changes.customerId ?? policy.customerId,
+        type: changes.type ?? policy.type,
+        coverageAmount: changes.coverageAmount ?? policy.coverageAmount,
+        premium: changes.premium ?? policy.premium,
+        startDate: changes.startDate ?? policy.startDate,
+        endDate: changes.endDate ?? policy.endDate,
+        status: changes.status ?? policy.status,
+        description: changes.description ?? policy.description
+      })),
+      tap((policy) => this.setPolicies(this.upsert(this.policies, policy)))
     );
   }
 
   changePolicyStatus(id: string, status: PolicyStatus): Observable<Policy> {
-    return this.updatePolicy(id, { status });
+    return this.http.patch<Policy>(this.url(`/api/policies/${id}/status`), { status }).pipe(
+      tap((policy) => this.setPolicies(this.upsert(this.policies, policy)))
+    );
   }
 
   // ---------------------------------------------------------------------------
   // Claims
   // ---------------------------------------------------------------------------
   getClaims(): Observable<Claim[]> {
-    return this.claims$.pipe(delay(LATENCY));
+    return forkJoin({
+      claims: this.http.get<Claim[]>(this.url('/api/claims')),
+      customers: this.http.get<Customer[]>(this.url('/api/customers')),
+      policies: this.http.get<Policy[]>(this.url('/api/policies'))
+    }).pipe(
+      tap(({ claims, customers, policies }) => {
+        this.setCustomers(customers);
+        this.setPolicies(policies);
+        this.setClaims(claims);
+      }),
+      map(({ claims }) => claims)
+    );
   }
 
   getClaim(id: string): Observable<Claim | undefined> {
-    return this.claims$.pipe(map((rows) => rows.find((c) => c.id === id)));
+    return forkJoin({
+      claim: this.http.get<Claim>(this.url(`/api/claims/${id}`)).pipe(
+        catchError((error: HttpErrorResponse) => {
+          if (error.status === 404) return of(null);
+          throw error;
+        })
+      ),
+      customers: this.http.get<Customer[]>(this.url('/api/customers')),
+      policies: this.http.get<Policy[]>(this.url('/api/policies'))
+    }).pipe(
+      tap(({ customers, policies }) => {
+        this.setCustomers(customers);
+        this.setPolicies(policies);
+      }),
+      tap(({ claim }) => {
+        if (claim) this.setClaims(this.upsert(this.claims, claim));
+      }),
+      map(({ claim }) => claim ?? undefined)
+    );
   }
 
   createClaim(input: Omit<Claim, 'id' | 'claimNumber' | 'filedDate' | 'status'>): Observable<Claim> {
-    const claim: Claim = {
-      ...input,
-      id: uid('cl'),
-      claimNumber: `CLM-${Math.floor(1000 + Math.random() * 9000)}`,
-      filedDate: today(),
-      status: 'Submitted'
-    };
-    return of(claim).pipe(delay(LATENCY), tap(() => this.claims.next([claim, ...this.claims.value])));
+    return this.http.post<Claim>(this.url('/api/claims'), {
+      policyId: input.policyId,
+      customerId: input.customerId,
+      amount: input.amount,
+      description: input.description,
+      incidentDate: input.incidentDate
+    }).pipe(
+      tap((claim) => this.setClaims(this.upsert(this.claims, claim)))
+    );
   }
 
   updateClaimStatus(id: string, status: ClaimStatus, reviewerNote?: string): Observable<Claim> {
-    const updated = this.claims.value.map((c) => (c.id === id ? { ...c, status, reviewerNote } : c));
-    return of(updated.find((c) => c.id === id)!).pipe(
-      delay(LATENCY),
-      tap(() => this.claims.next(updated))
+    return this.http.patch<Claim>(this.url(`/api/claims/${id}/status`), { status, reviewerNote }).pipe(
+      tap((claim) => this.setClaims(this.upsert(this.claims, claim)))
     );
   }
 
@@ -118,25 +215,35 @@ export class ApiService {
   // Payments
   // ---------------------------------------------------------------------------
   getPayments(): Observable<Payment[]> {
-    return this.payments$.pipe(delay(LATENCY));
+    return forkJoin({
+      payments: this.http.get<Payment[]>(this.url('/api/payments')),
+      customers: this.http.get<Customer[]>(this.url('/api/customers')),
+      policies: this.http.get<Policy[]>(this.url('/api/policies'))
+    }).pipe(
+      tap(({ payments, customers, policies }) => {
+        this.setCustomers(customers);
+        this.setPolicies(policies);
+        this.setPayments(payments);
+      }),
+      map(({ payments }) => payments)
+    );
   }
 
   createPayment(input: Omit<Payment, 'id' | 'reference' | 'status' | 'paidDate'>): Observable<Payment> {
-    const payment: Payment = {
-      ...input,
-      id: uid('pay'),
-      reference: `TXN-${Math.floor(10000 + Math.random() * 90000)}`,
-      status: 'Paid',
-      paidDate: today()
-    };
-    return of(payment).pipe(delay(LATENCY), tap(() => this.payments.next([payment, ...this.payments.value])));
+    return this.http.post<Payment>(this.url('/api/payments'), {
+      policyId: input.policyId,
+      customerId: input.customerId,
+      amount: input.amount,
+      method: input.method,
+      dueDate: input.dueDate
+    }).pipe(
+      tap((payment) => this.setPayments(this.upsert(this.payments, payment)))
+    );
   }
 
   setPaymentStatus(id: string, status: PaymentStatus): Observable<Payment> {
-    const updated = this.payments.value.map((p) => (p.id === id ? { ...p, status, paidDate: status === 'Paid' ? today() : p.paidDate } : p));
-    return of(updated.find((p) => p.id === id)!).pipe(
-      delay(LATENCY),
-      tap(() => this.payments.next(updated))
+    return this.http.patch<Payment>(this.url(`/api/payments/${id}/status`), { status }).pipe(
+      tap((payment) => this.setPayments(this.upsert(this.payments, payment)))
     );
   }
 
@@ -144,42 +251,72 @@ export class ApiService {
   // Dashboard
   // ---------------------------------------------------------------------------
   getDashboardStats(): Observable<DashboardStats> {
-    return this.policies$.pipe(
-      delay(LATENCY),
-      map((policies) => {
-        const claims = this.claims.value;
-        const customers = this.customers.value;
-        const payments = this.payments.value;
-        const now = new Date();
-        const in45Days = new Date(now.getTime() + 45 * 24 * 60 * 60 * 1000);
-        const isOpen = (s: ClaimStatus) => ['Submitted', 'UnderReview', 'Approved'].includes(s);
-
-        const premiumByType = (['Auto', 'Home', 'Life', 'Health', 'Travel'] as const).map((type) => ({
-          type,
-          total: policies.filter((p) => p.type === type && p.status === 'Active').reduce((sum, p) => sum + p.premium, 0)
-        }));
-
-        return {
-          activePolicies: policies.filter((p) => p.status === 'Active').length,
-          openClaims: claims.filter((c) => isOpen(c.status)).length,
-          monthlyRevenue: payments.filter((p) => p.status === 'Paid').reduce((sum, p) => sum + p.amount, 0),
-          totalCustomers: customers.length,
-          expiringSoon: policies
-            .filter((p) => p.status === 'Active' && new Date(p.endDate) <= in45Days && new Date(p.endDate) >= now)
-            .sort((a, b) => a.endDate.localeCompare(b.endDate)),
-          recentClaims: [...claims].sort((a, b) => b.filedDate.localeCompare(a.filedDate)).slice(0, 5),
-          premiumByType
-        };
-      })
+    return forkJoin({
+      stats: this.http.get<DashboardStats>(this.url('/api/dashboard')),
+      customers: this.http.get<Customer[]>(this.url('/api/customers')),
+      policies: this.http.get<Policy[]>(this.url('/api/policies'))
+    }).pipe(
+      tap(({ customers, policies }) => {
+        this.setCustomers(customers);
+        this.setPolicies(policies);
+      }),
+      map(({ stats }) => stats)
     );
   }
 
   customerName(id: string): string {
-    const customer = this.customers.value.find((c) => c.id === id);
+    const customer = this.customers.find((c) => c.id === id);
     return customer ? `${customer.firstName} ${customer.lastName}` : 'Unknown customer';
   }
 
   policyNumber(id: string): string {
-    return this.policies.value.find((p) => p.id === id)?.policyNumber ?? '—';
+    return this.policies.find((p) => p.id === id)?.policyNumber ?? '—';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Internals
+  // ---------------------------------------------------------------------------
+  private url(path: string): string {
+    return `${this.baseUrl}${path}`;
+  }
+
+  private loadCustomer(id: string): Observable<Customer> {
+    const cached = this.customers.find((c) => c.id === id);
+    if (cached) return of(cached);
+    return this.http.get<Customer>(this.url(`/api/customers/${id}`)).pipe(
+      tap((customer) => this.setCustomers(this.upsert(this.customers, customer)))
+    );
+  }
+
+  private loadPolicy(id: string): Observable<Policy> {
+    const cached = this.policies.find((p) => p.id === id);
+    if (cached) return of(cached);
+    return this.http.get<Policy>(this.url(`/api/policies/${id}`)).pipe(
+      tap((policy) => this.setPolicies(this.upsert(this.policies, policy)))
+    );
+  }
+
+  private setCustomers(rows: Customer[]): void {
+    this.customers = rows;
+    this.customersSubject.next(rows);
+  }
+
+  private setPolicies(rows: Policy[]): void {
+    this.policies = rows;
+    this.policiesSubject.next(rows);
+  }
+
+  private setClaims(rows: Claim[]): void {
+    this.claims = rows;
+    this.claimsSubject.next(rows);
+  }
+
+  private setPayments(rows: Payment[]): void {
+    this.payments = rows;
+    this.paymentsSubject.next(rows);
+  }
+
+  private upsert<T extends { id: string }>(rows: T[], row: T): T[] {
+    return [row, ...rows.filter((existing) => existing.id !== row.id)];
   }
 }

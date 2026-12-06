@@ -1,0 +1,61 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - "http://localhost:4200"
+                  - "http://localhost:4201"
+                  - "http://localhost:4202"
+                  - "http://localhost:4203"
+                  - "http://localhost:4204"
+                allowedMethods: "*"
+                allowedHeaders: "*"
+          routes:
+            - id: auth-service
+              uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/auth/**
+            - id: customer-service
+              uri: ${CUSTOMER_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/customers/**
+            - id: policy-service
+              uri: ${POLICY_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/policies/**
+            - id: claim-service
+              uri: ${CLAIM_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/claims/**
+            - id: payment-service
+              uri: ${PAYMENT_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/payments/**
+            - id: dashboard-service
+              uri: ${DASHBOARD_SERVICE_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/dashboard/**
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-in-production-safeguard-secret-key-2026}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
