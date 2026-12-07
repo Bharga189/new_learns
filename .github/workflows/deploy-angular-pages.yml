@@ -1,0 +1,67 @@
+name: Deploy Angular 17 vs 22 to GitHub Pages
+
+on:
+  push:
+    branches: [angular_deep_drive]
+    paths:
+      - 'angular-17-vs-22/**'
+      - '.github/workflows/deploy-angular-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: angular-17-vs-22
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: angular-17-vs-22/package-lock.json
+
+      - run: npm ci
+
+      # Project pages are served from https://<user>.github.io/new_learns/,
+      # so the app's assets must resolve against that sub-path.
+      - run: npm run build -- --base-href=/new_learns/
+
+      # GitHub Pages has no server-side rewrites: serving index.html as 404.html
+      # lets deep links (/new_learns/signals) boot the SPA. .nojekyll stops
+      # Jekyll from touching the build output.
+      - name: Add SPA fallback
+        run: |
+          cp dist/angular-17-vs-22/browser/index.html dist/angular-17-vs-22/browser/404.html
+          touch dist/angular-17-vs-22/browser/.nojekyll
+
+      # enablement: true creates the Pages site on the first run, so no manual
+      # Settings -> Pages step is required.
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: angular-17-vs-22/dist/angular-17-vs-22/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

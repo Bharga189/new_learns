@@ -40,6 +40,29 @@ PATH="/d/repos/new_learns/.tooling/node:$PATH" npm run build
 Output goes to `dist/angular-17-vs-22/browser`. The build also proves that the deferred report is
 emitted as a separate lazy chunk.
 
+## Live site (GitHub Pages)
+
+<https://bharga189.github.io/new_learns/>
+
+`.github/workflows/deploy-angular-pages.yml` builds this app with `--base-href=/new_learns/` and
+publishes `dist/angular-17-vs-22/browser` to GitHub Pages on every push that touches this folder.
+Because Pages is a static host with no rewrite rules, the workflow also copies `index.html` to
+`404.html` so deep links such as `/new_learns/signals` still boot the app, and adds `.nojekyll`.
+
+To reproduce the deployed artifact locally:
+
+```bash
+cd angular-17-vs-22
+MSYS_NO_PATHCONV=1 PATH="/d/repos/new_learns/.tooling/node:$PATH" \
+  npm run build -- --base-href=/new_learns/
+cd dist/angular-17-vs-22/browser
+cp index.html 404.html && touch .nojekyll
+```
+
+`MSYS_NO_PATHCONV=1` is required in Git Bash: without it the shell rewrites the leading `/` in
+`--base-href=/new_learns/` into a Windows path. Serve the folder under a `/new_learns/` prefix to
+match production; opening `index.html` via `file://` will not work.
+
 ## What is covered
 
 | Route | Topic | Versions | Live demo |
