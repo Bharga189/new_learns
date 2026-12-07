@@ -44,6 +44,10 @@ emitted as a separate lazy chunk.
 
 <https://bharga189.github.io/new_learns/>
 
+**One-time setup:** open *Settings → Pages* and set **Source** to **GitHub Actions**. The workflow
+token cannot create the Pages site itself, so until that switch is on, the `configure-pages` step
+fails with `Resource not accessible by integration`.
+
 `.github/workflows/deploy-angular-pages.yml` builds this app with `--base-href=/new_learns/` and
 publishes `dist/angular-17-vs-22/browser` to GitHub Pages on every push that touches this folder.
 Because Pages is a static host with no rewrite rules, the workflow also copies `index.html` to
