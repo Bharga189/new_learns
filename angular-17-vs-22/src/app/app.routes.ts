@@ -84,6 +84,11 @@ export const routes: Routes = [
       import('./pages/di/protected').then((m) => m.ProtectedPage),
   },
   {
+    path: 'notifications',
+    title: 'Notifications | Angular 17 → 22',
+    loadComponent: () => import('./pages/notifications/notifications').then((m) => m.NotificationsPage),
+  },
+  {
     path: 'routing',
     title: 'Routing | Angular 17 → 22',
     loadComponent: () => import('./pages/routing/routing').then((m) => m.RoutingShellPage),

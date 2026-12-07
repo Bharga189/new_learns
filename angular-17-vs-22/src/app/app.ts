@@ -24,6 +24,7 @@ export class App {
     { path: '/http', label: 'HTTP & data' },
     { path: '/interceptors', label: 'Interceptors' },
     { path: '/routing', label: 'Routing' },
+    { path: '/notifications', label: 'Notifications' },
     { path: '/standalone', label: 'Standalone & DI' },
     { path: '/defer', label: 'Deferred views' },
     { path: '/resources', label: 'Resources', badge: 'stable' },
