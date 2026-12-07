@@ -1,0 +1,50 @@
+<header class="topbar">
+  <a class="brand" routerLink="/">
+    <span class="logo">S</span>
+    <span class="brand-text">State <strong>17 → 22</strong></span>
+    <span class="badge">v22.3</span>
+  </a>
+  <div class="top-actions">
+    <span class="top-note">signals · zoneless · reactive stores</span>
+    <a class="ghost-link" href="https://angular.dev/guide/signals" target="_blank" rel="noopener">
+      angular.dev/signals ↗
+    </a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="State management sections">
+    <p class="side-title">State tour</p>
+    @for (link of links; track link.path) {
+      <a
+        class="side-link"
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: link.exact ?? false }"
+      >
+        <span class="dot" aria-hidden="true"></span>
+        <span>{{ link.label }}</span>
+        @if (link.badge) {
+          <span class="mini">{{ link.badge }}</span>
+        }
+      </a>
+    }
+
+    <div class="side-note">
+      <strong>Same app, two eras.</strong>
+      Every demo here runs on Angular 22.3. The Angular 17 panels show the RxJS,
+      <code>BehaviorSubject</code> and async-pipe approach that was standard in 2023.
+    </div>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+    <footer class="foot">
+      <span>Angular state management · 17 vs 22 · built with Angular 22.3</span>
+      <span class="foot-links">
+        <a href="https://angular.dev/guide/signals" target="_blank" rel="noopener">Signals guide</a>
+        <a href="https://ngrx.io/guide/signals" target="_blank" rel="noopener">NgRx Signals</a>
+      </span>
+    </footer>
+  </main>
+</div>
