@@ -1,0 +1,48 @@
+<header class="topbar">
+  <a class="brand" routerLink="/">
+    <span class="logo">A</span>
+    <span class="brand-text">Angular <strong>17 → 22</strong></span>
+    <span class="badge">v22.3</span>
+  </a>
+  <div class="top-actions">
+    <span class="top-note">zoneless by default</span>
+    <a class="ghost-link" href="https://angular.dev" target="_blank" rel="noopener">angular.dev ↗</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Feature sections">
+    <p class="side-title">Feature tour</p>
+    @for (link of links; track link.path) {
+      <a
+        class="side-link"
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: link.exact ?? false }"
+      >
+        <span class="dot" aria-hidden="true"></span>
+        <span>{{ link.label }}</span>
+        @if (link.badge) {
+          <span class="mini">{{ link.badge }}</span>
+        }
+      </a>
+    }
+
+    <div class="side-note">
+      <strong>One codebase, two eras.</strong>
+      Every live demo on this site runs on Angular 22.3 — with no zone.js and no
+      explicit OnPush.
+    </div>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+    <footer class="foot">
+      <span>Angular 17 → 22 comparison · built with Angular 22.3</span>
+      <span class="foot-links">
+        <a href="https://angular.dev/roadmap" target="_blank" rel="noopener">Roadmap</a>
+        <a href="https://blog.angular.dev" target="_blank" rel="noopener">Release blog</a>
+      </span>
+    </footer>
+  </main>
+</div>

@@ -31,3 +31,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Local tooling runtimes (portable Node used by angular-17-vs-22)
+.tooling/

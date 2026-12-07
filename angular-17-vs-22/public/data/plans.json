@@ -1,0 +1,23 @@
+[
+  {
+    "id": "starter",
+    "name": "Starter",
+    "price": 12,
+    "tagline": "For side projects",
+    "features": ["1 project", "Community support", "7-day history"]
+  },
+  {
+    "id": "growth",
+    "name": "Growth",
+    "price": 39,
+    "tagline": "For small teams",
+    "features": ["10 projects", "Email support", "90-day history", "Custom domains"]
+  },
+  {
+    "id": "scale",
+    "name": "Scale",
+    "price": 99,
+    "tagline": "For production workloads",
+    "features": ["Unlimited projects", "Priority support", "1-year history", "SSO", "Audit log"]
+  }
+]
