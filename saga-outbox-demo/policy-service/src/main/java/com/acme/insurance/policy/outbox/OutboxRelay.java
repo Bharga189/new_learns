@@ -5,25 +5,29 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 /**
- * Polls the outbox and publishes pending events.
+ * Publishes pending outbox events.
  *
- * <p>Runs on a single scheduled thread. In a multi-instance deployment this
- * would use {@code SELECT ... FOR UPDATE SKIP LOCKED} or a leader election so
- * only one instance relays; the transport is at-least-once either way.</p>
+ * <p>Rows are claimed with {@code FOR UPDATE SKIP LOCKED}, so every instance of
+ * this service can run its own relay: two instances never see the same row in
+ * the same batch, and a busy instance never blocks a second one. Delivery is
+ * still at-least-once — a crash after publishing but before commit means the
+ * row is retried — which is why consumers deduplicate on {@code eventId}.</p>
+ *
+ * <p>The batch size bounds the work per transaction. On a very hot outbox,
+ * consider a two-phase claim (short claim transaction to an IN_FLIGHT state,
+ * then publish) to avoid holding row locks during slow HTTP calls.</p>
  */
-@Component
-@ConditionalOnProperty(prefix = "outbox", name = "relay-enabled", havingValue = "true", matchIfMissing = true)
+@Service
 public class OutboxRelay {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
+    private static final int BATCH_SIZE = 20;
 
     private final OutboxRepository outbox;
     private final EventTransport transport;
@@ -35,11 +39,9 @@ public class OutboxRelay {
         this.objectMapper = objectMapper;
     }
 
-    @Scheduled(fixedDelayString = "${outbox.relay-interval-ms:1000}")
     @Transactional
     public void publishPending() {
-        List<OutboxEvent> batch =
-                outbox.findTop20ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING);
+        List<OutboxEvent> batch = outbox.lockPendingBatch(BATCH_SIZE);
         if (batch.isEmpty()) {
             return;
         }

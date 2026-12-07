@@ -10,11 +10,17 @@ import com.acme.insurance.policy.domain.PolicyRepository;
 import com.acme.insurance.policy.domain.PolicyStatus;
 import com.acme.insurance.policy.outbox.OutboxEvent;
 import com.acme.insurance.policy.outbox.OutboxRepository;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import javax.sql.DataSource;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +32,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
 @SpringBootTest(properties = "outbox.relay-enabled=false")
+@Import(PolicySagaTest.PostgresConfig.class)
 class PolicySagaTest {
 
     @Autowired
@@ -71,8 +78,7 @@ class PolicySagaTest {
         assertThatThrownBy(() -> orchestrator.issue(new CreatePolicyRequest("customer-2", amount)))
                 .isInstanceOf(SagaFailedException.class);
 
-        List<com.acme.insurance.policy.domain.Policy> all = policies.findAll();
-        var policy = all.stream()
+        var policy = policies.findAll().stream()
                 .filter(p -> p.getCustomerId().equals("customer-2"))
                 .findFirst().orElseThrow();
 
@@ -91,5 +97,19 @@ class PolicySagaTest {
         return outbox.findAll().stream()
                 .filter(e -> e.getPayload().contains(policyId.toString()))
                 .toList();
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class PostgresConfig {
+
+        @Bean
+        EmbeddedPostgres embeddedPostgres() throws IOException {
+            return EmbeddedPostgres.builder().start();
+        }
+
+        @Bean
+        DataSource dataSource(EmbeddedPostgres postgres) {
+            return postgres.getPostgresDatabase();
+        }
     }
 }

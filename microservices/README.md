@@ -12,7 +12,7 @@ A practical, Java/Spring Boot-oriented study of microservice architecture: when 
 
 ## Runnable sample
 
-[`saga-outbox-demo`](../saga-outbox-demo) implements patterns C2, C3 and C4 from doc 03 as three Spring Boot services: an orchestrated saga across policy/billing/claims, a transactional outbox, and idempotent consumers. It runs with `./mvnw` alone (H2, no broker or Docker) and includes compensation and duplicate-delivery tests.
+[`saga-outbox-demo`](../saga-outbox-demo) implements patterns C2, C3 and C4 from doc 03 as three Spring Boot services: an orchestrated saga across policy/billing/claims, a transactional outbox with a `SKIP LOCKED` relay, and idempotent consumers. Each service owns a PostgreSQL schema managed by Flyway; a Compose file starts the database, and the tests run against an embedded PostgreSQL without Docker.
 
 ## Reading order
 
