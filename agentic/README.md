@@ -42,6 +42,12 @@ through a Freebuff client. There is no second runtime and no external orchestrat
 - Credentials, secrets, and external service calls are mediated by Freebuff's own
   mechanisms (e.g. `gravity_index`, `render_ui`), never by ad-hoc HTTP from an agent.
 
+## Code examples
+
+Runnable code examples are in [`examples/`](examples/README.md): ReAct, Plan-and-Execute,
+Orchestrator/Worker, hand-off notes, scratchpad/memory, and an agent prompt template
+(Python + TypeScript).
+
 ## Conventions
 
 - Markdown guides follow the same style as `microservices/`: numbered headings, tables,
