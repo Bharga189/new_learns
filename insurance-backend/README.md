@@ -2,6 +2,8 @@
 
 Spring Boot microservices for the Angular insurance application. The backend mirrors the frontend's existing service contracts while keeping each business capability independently deployable.
 
+> For a complete step-by-step local setup (database, services, gateway, Angular apps, and verification), see the [local run guide](../LOCAL_RUN_GUIDE.md).
+
 ## Services
 
 | Service | Host port | Purpose |

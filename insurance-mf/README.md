@@ -1,5 +1,7 @@
 # SafeGuard Insurance — Module Federation Workspace
 
+> For the full stack, including PostgreSQL and the Spring Boot services, follow the step-by-step [local run guide](../LOCAL_RUN_GUIDE.md).
+
 This workspace splits the insurance application into a shell host and four independently buildable remotes:
 
 | Project | Role | Dev URL |
