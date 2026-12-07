@@ -14,6 +14,10 @@ import java.util.UUID;
  * A row in this table is written in the SAME transaction as the state change
  * it describes. A relay then publishes it, so the event cannot be lost between
  * "commit policy" and "send to broker".
+ *
+ * <p>A failing event is retried with exponential backoff ({@code nextAttemptAt})
+ * until {@code attempts} reaches the configured maximum; then it becomes
+ * {@link OutboxStatus#FAILED}, the dead-letter state.</p>
  */
 @Entity
 @Table(name = "outbox_events")
@@ -40,8 +44,16 @@ public class OutboxEvent {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /** Earliest moment this row may be published again; drives the backoff. */
+    @Column(name = "next_attempt_at", nullable = false)
+    private Instant nextAttemptAt;
+
     @Column(name = "sent_at")
     private Instant sentAt;
+
+    /** When the event was dead-lettered. */
+    @Column(name = "failed_at")
+    private Instant failedAt;
 
     @Column(name = "last_error", length = 1000)
     private String lastError;
@@ -57,6 +69,7 @@ public class OutboxEvent {
         this.status = OutboxStatus.PENDING;
         this.attempts = 0;
         this.createdAt = Instant.now();
+        this.nextAttemptAt = this.createdAt;
     }
 
     public static OutboxEvent pending(String eventType, String payload) {
@@ -69,8 +82,21 @@ public class OutboxEvent {
         this.lastError = null;
     }
 
-    public void recordFailure(String error) {
+    /** Records a failed attempt and parks the row until {@code retryAt}. */
+    public void scheduleRetry(Instant retryAt, String error) {
         this.attempts++;
+        this.nextAttemptAt = retryAt;
+        this.lastError = truncate(error);
+    }
+
+    /**
+     * Gives up: the row stays in the table for inspection but the relay will
+     * never pick it up again.
+     */
+    public void deadLetter(String error) {
+        this.attempts++;
+        this.status = OutboxStatus.FAILED;
+        this.failedAt = Instant.now();
         this.lastError = truncate(error);
     }
 
@@ -105,8 +131,16 @@ public class OutboxEvent {
         return createdAt;
     }
 
+    public Instant getNextAttemptAt() {
+        return nextAttemptAt;
+    }
+
     public Instant getSentAt() {
         return sentAt;
+    }
+
+    public Instant getFailedAt() {
+        return failedAt;
     }
 
     public String getLastError() {

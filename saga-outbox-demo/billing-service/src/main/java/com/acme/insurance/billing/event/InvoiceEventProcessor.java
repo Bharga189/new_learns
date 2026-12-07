@@ -27,17 +27,24 @@ public class InvoiceEventProcessor {
 
     /**
      * Inserting the event id and applying the effect happen in one transaction.
-     * If the insert hits the primary key, the whole thing rolls back and the
-     * duplicate is ignored by the caller.
+     *
+     * @return {@code false} when the event was already processed, so the caller
+     *         can acknowledge it without applying the effect twice. The primary
+     *         key on {@code processed_events} is the backstop for two consumers
+     *         racing on the same event: one insert wins, the other rolls back.
      */
     @Transactional
-    public void handle(EventEnvelope envelope) {
+    public boolean handle(EventEnvelope envelope) {
         if (!"PolicyActivated".equals(envelope.type())) {
-            return; // tolerant reader: ignore event types this service does not care about
+            return true; // tolerant reader: ignore event types this service does not care about
+        }
+        if (processed.existsById(envelope.eventId())) {
+            return false;
         }
         PolicyActivated event = read(envelope);
         processed.saveAndFlush(new ProcessedEvent(envelope.eventId(), Instant.now()));
         invoices.findByPolicyId(event.policyId()).ifPresent(invoice -> invoice.confirm());
+        return true;
     }
 
     private PolicyActivated read(EventEnvelope envelope) {

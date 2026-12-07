@@ -16,6 +16,12 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
 
 # Downstream service locations; override with env vars to run on other hosts.
 clients:
@@ -27,7 +33,16 @@ clients:
 outbox:
   relay-enabled: true
   relay-interval-ms: 1000
-  # Broker-free event bus. Replace the subscribers with a Kafka topic in production.
+  # kafka = publish to a topic (production path); http = broker-free fan-out.
+  transport: ${OUTBOX_TRANSPORT:kafka}
+  topic: ${EVENTS_TOPIC:policy-events}
+  # A failing event is retried with exponential backoff, then dead-lettered.
+  # 500ms, 1.5s, 4.5s, 13.5s then FAILED.
+  max-attempts: 5
+  initial-backoff: 500ms
+  backoff-multiplier: 3
+  max-backoff: 30s
+  # Only used when transport=http.
   subscribers:
     - ${BILLING_EVENTS_URL:http://localhost:8082/internal/events}
     - ${CLAIMS_EVENTS_URL:http://localhost:8083/internal/events}

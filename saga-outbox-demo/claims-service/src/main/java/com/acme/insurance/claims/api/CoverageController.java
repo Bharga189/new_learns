@@ -59,7 +59,9 @@ public class CoverageController {
     @PostMapping("/internal/events")
     public ResponseEntity<Void> receive(@RequestBody EventEnvelope envelope) {
         try {
-            events.handle(envelope);
+            if (!events.handle(envelope)) {
+                log.info("Duplicate event {} ignored", envelope.eventId());
+            }
         } catch (DataIntegrityViolationException duplicate) {
             log.info("Duplicate event {} ignored", envelope.eventId());
         }

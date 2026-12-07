@@ -2,12 +2,16 @@ package com.acme.insurance.policy.outbox;
 
 import com.acme.insurance.contracts.EventEnvelope;
 import com.acme.insurance.policy.config.HttpClientConfig;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 /**
- * Broker-free stand-in for Kafka: fan out every event over HTTP to the
- * configured subscribers.
+ * Broker-free fallback transport (selected with {@code outbox.transport=http}):
+ * fan out every event over HTTP to the configured subscribers.
+ *
+ * <p>Kafka is the production path; this one exists so the sample can run — and
+ * the multi-instance relay demo can be reproduced — without a broker.
  *
  * <p>If subscriber A succeeds and subscriber B fails, the envelope is retried
  * on the next relay tick and A receives it again. That is exactly the
@@ -15,6 +19,7 @@ import org.springframework.web.client.RestClient;
  * deduplicate on {@code eventId}.</p>
  */
 @Component
+@ConditionalOnProperty(prefix = "outbox", name = "transport", havingValue = "http")
 public class HttpEventTransport implements EventTransport {
 
     private final RestClient http;

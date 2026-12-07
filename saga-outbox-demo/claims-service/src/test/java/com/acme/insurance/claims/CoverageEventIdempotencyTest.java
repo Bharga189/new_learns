@@ -27,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+// The Kafka listener is off: this class exercises the HTTP consumer endpoint.
+@SpringBootTest(properties = "events.listener=none")
 @AutoConfigureMockMvc
 @Import(CoverageEventIdempotencyTest.PostgresConfig.class)
 class CoverageEventIdempotencyTest {
