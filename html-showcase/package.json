@@ -1,0 +1,11 @@
+{
+  "name": "html-showcase",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node ../angular-17-vs-22/node_modules/vite/bin/vite.js",
+    "build": "node ../angular-17-vs-22/node_modules/vite/bin/vite.js build",
+    "preview": "node ../angular-17-vs-22/node_modules/vite/bin/vite.js preview"
+  }
+}

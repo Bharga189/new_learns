@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Advanced HTML Showcase</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>Advanced HTML Showcase</h1>
+      <p>Semantic markup, reusable web components and modern HTML APIs.</p>
+    </header>
+
+    <main class="page">
+      <section class="demo-section">
+        <h2>1. Semantic landmarks and accessibility</h2>
+        <p class="explain">Semantic elements improve accessibility, SEO and maintainability without extra ARIA.</p>
+        <article class="card">
+          <header><h3>Article title</h3></header>
+          <p>Content inside a semantic article with header and footer.</p>
+          <footer><small>Published today</small></footer>
+        </article>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> better accessibility and SEO, clearer structure.</div>
+          <div><strong>Cons:</strong> requires discipline to choose correct elements.</div>
+          <div><strong>Limitations:</strong> semantics alone do not guarantee accessible interactions.</div>
+        </div>
+      </section>
+
+      <section class="demo-section">
+        <h2>2. Reusable web component</h2>
+        <p class="explain">A custom element with shadow DOM encapsulates styles and behavior.</p>
+        <user-badge name="Ada" role="Admin"></user-badge>
+        <user-badge name="Lin" role="Editor"></user-badge>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> reusable, encapsulated, framework-agnostic.</div>
+          <div><strong>Cons:</strong> SSR and hydration complexity.</div>
+          <div><strong>Limitations:</strong> lifecycle and state management are manual.</div>
+        </div>
+      </section>
+
+      <section class="demo-section">
+        <h2>3. Template and slot composition</h2>
+        <p class="explain">Templates define reusable markup; slots allow content projection.</p>
+        <info-card>
+          <span slot="title">Projected title</span>
+          <p>Projected body content.</p>
+        </info-card>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> flexible composition and reuse.</div>
+          <div><strong>Cons:</strong> more complex mental model.</div>
+          <div><strong>Limitations:</strong> slot fallbacks need careful design.</div>
+        </div>
+      </section>
+
+      <section class="demo-section">
+        <h2>4. Dialog element</h2>
+        <p class="explain">The native dialog provides focus management and backdrop support.</p>
+        <button id="open-dialog" class="btn" type="button">Open dialog</button>
+        <dialog id="demo-dialog">
+          <h3>Native dialog</h3>
+          <p>This uses the built-in dialog element.</p>
+          <button id="close-dialog" class="btn btn-secondary" type="button">Close</button>
+        </dialog>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> accessibility and focus handling built in.</div>
+          <div><strong>Cons:</strong> styling the backdrop requires CSS.</div>
+          <div><strong>Limitations:</strong> older browsers need polyfills.</div>
+        </div>
+      </section>
+
+      <section class="demo-section">
+        <h2>5. Popover API</h2>
+        <p class="explain">Popovers provide lightweight overlays without JavaScript focus traps.</p>
+        <button popovertarget="demo-popover" class="btn btn-secondary" type="button">Toggle popover</button>
+        <div id="demo-popover" popover>
+          <p>This is a native popover.</p>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> simple, accessible, no JS required.</div>
+          <div><strong>Cons:</strong> limited positioning control.</div>
+          <div><strong>Limitations:</strong> support is still rolling out.</div>
+        </div>
+      </section>
+
+      <section class="demo-section">
+        <h2>6. Details and summary</h2>
+        <p class="explain">Native disclosure widgets for expandable content.</p>
+        <details>
+          <summary>Click to expand</summary>
+          <p>Hidden content revealed without JavaScript.</p>
+        </details>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> accessible, no JS, keyboard support.</div>
+          <div><strong>Cons:</strong> limited animation options.</div>
+          <div><strong>Limitations:</strong> styling the marker can be awkward.</div>
+        </div>
+      </section>
+
+      <section class="demo-section">
+        <h2>7. Form controls and datalist</h2>
+        <p class="explain">Native inputs, validation and datalist provide autocomplete without libraries.</p>
+        <form class="form-demo">
+          <label>
+            Email
+            <input type="email" required placeholder="you@example.com" />
+          </label>
+          <label>
+            Framework
+            <input list="frameworks" placeholder="Type or choose" />
+            <datalist id="frameworks">
+              <option value="Angular"></option>
+              <option value="React"></option>
+              <option value="Vue"></option>
+              <option value="Svelte"></option>
+            </datalist>
+          </label>
+          <label>
+            Progress
+            <progress value="70" max="100"></progress>
+          </label>
+          <label>
+            Score
+            <meter value="0.7" min="0" max="1"></meter>
+          </label>
+          <output>Live output: 70%</output>
+        </form>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> built-in validation and accessibility.</div>
+          <div><strong>Cons:</strong> styling is limited and inconsistent.</div>
+          <div><strong>Limitations:</strong> complex validation still needs JS.</div>
+        </div>
+      </section>
+
+      <section class="demo-section">
+        <h2>8. Responsive images</h2>
+        <p class="explain">Picture and srcset serve optimal images for device and density.</p>
+        <picture>
+          <source srcset="https://picsum.photos/800/300" media="(min-width: 600px)" />
+          <img src="https://picsum.photos/400/300" alt="Responsive demo" loading="lazy" decoding="async" />
+        </picture>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> performance and responsive art direction.</div>
+          <div><strong>Cons:</strong> more markup and asset management.</div>
+          <div><strong>Limitations:</strong> requires multiple image variants.</div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CSS Advanced Showcase</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div>
+        <h1>CSS Advanced Showcase</h1>
+        <p>Modern CSS features, reusable design tokens and real-time UI examples.</p>
+      </div>
+      <button id="theme-toggle" class="btn" type="button">Toggle theme</button>
+    </header>
+
+    <main class="page">
+      <section class="demo-section" id="tokens">
+        <h2>1. Design tokens and theming</h2>
+        <p class="explain">CSS custom properties create a token system for colors, spacing and typography. Switching a data attribute updates the whole UI.</p>
+        <div class="token-grid">
+          <div class="token-card">
+            <span class="token-swatch bg-accent"></span>
+            <code>--color-accent</code>
+          </div>
+          <div class="token-card">
+            <span class="token-swatch bg-surface"></span>
+            <code>--color-surface</code>
+          </div>
+          <div class="token-card">
+            <span class="token-swatch bg-text"></span>
+            <code>--color-text</code>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> centralized theming, runtime switching, no build step.</div>
+          <div><strong>Cons:</strong> can become untyped and scattered without naming conventions.</div>
+          <div><strong>Limitations:</strong> CSS variables are global by default unless scoped.</div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="components">
+        <h2>2. Reusable components</h2>
+        <p class="explain">Buttons, badges and cards are built from tokens and variants, keeping markup small and consistent.</p>
+        <div class="row">
+          <button class="btn btn-primary">Primary</button>
+          <button class="btn btn-secondary">Secondary</button>
+          <button class="btn btn-ghost">Ghost</button>
+          <span class="badge badge-success">Success</span>
+          <span class="badge badge-warn">Warning</span>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> consistent UI, easy variants, small HTML.</div>
+          <div><strong>Cons:</strong> variant explosion if not disciplined.</div>
+          <div><strong>Limitations:</strong> CSS alone cannot enforce component APIs.</div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="container-queries">
+        <h2>3. Container queries</h2>
+        <p class="explain">A card changes layout based on its own container width, not the viewport.</p>
+        <div class="container-demo">
+          <article class="cq-card">
+            <div class="cq-media"></div>
+            <div class="cq-body">
+              <h3>Responsive card</h3>
+              <p>This layout switches from stacked to horizontal when the container is wide enough.</p>
+            </div>
+          </article>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> component-level responsiveness, reusable anywhere.</div>
+          <div><strong>Cons:</strong> requires a containment context.</div>
+          <div><strong>Limitations:</strong> older browsers need fallbacks.</div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="has">
+        <h2>4. :has() selector</h2>
+        <p class="explain">Style a parent based on its children or state without JavaScript.</p>
+        <div class="has-demo">
+          <article class="has-card">
+            <div class="has-media"></div>
+            <p>Card with media gets a highlighted border.</p>
+          </article>
+          <article class="has-card">
+            <p>Card without media stays neutral.</p>
+          </article>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> powerful parent styling, less JS.</div>
+          <div><strong>Cons:</strong> can be expensive if overused.</div>
+          <div><strong>Limitations:</strong> specificity and performance considerations.</div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="layers">
+        <h2>5. Cascade layers</h2>
+        <p class="explain">Layers control precedence explicitly, reducing specificity wars.</p>
+        <div class="layer-demo">
+          <button class="layer-button">Layered button</button>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> predictable overrides and cleaner architecture.</div>
+          <div><strong>Cons:</strong> mental model overhead.</div>
+          <div><strong>Limitations:</strong> unlayered styles still win over layers.</div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="subgrid">
+        <h2>6. Subgrid</h2>
+        <p class="explain">Nested grids can align to the parent grid tracks.</p>
+        <div class="subgrid-demo">
+          <div class="subgrid-parent">
+            <div class="subgrid-child">A</div>
+            <div class="subgrid-child">B</div>
+            <div class="subgrid-child">C</div>
+            <div class="subgrid-child">D</div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> consistent alignment across nested components.</div>
+          <div><strong>Cons:</strong> limited browser support historically.</div>
+          <div><strong>Limitations:</strong> only works where supported.</div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="fluid">
+        <h2>7. Fluid typography with clamp()</h2>
+        <p class="explain">Type scales smoothly between viewport sizes without media queries.</p>
+        <p class="fluid-text">This heading grows fluidly with the viewport.</p>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> fewer breakpoints, smooth scaling.</div>
+          <div><strong>Cons:</strong> needs careful min/max values.</div>
+          <div><strong>Limitations:</strong> not ideal for every text element.</div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="color-mix">
+        <h2>8. color-mix()</h2>
+        <p class="explain">Mix colors in CSS to create variants and tints dynamically.</p>
+        <div class="color-mix-demo">
+          <span class="mix-box mix-1">Mix 1</span>
+          <span class="mix-box mix-2">Mix 2</span>
+          <span class="mix-box mix-3">Mix 3</span>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> dynamic palettes, less preprocessing.</div>
+          <div><strong>Cons:</strong> color space awareness needed.</div>
+          <div><strong>Limitations:</strong> support varies by browser.</div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="scroll">
+        <h2>9. Scroll-driven animations</h2>
+        <p class="explain">Animate elements based on scroll position without JavaScript.</p>
+        <div class="scroll-track">
+          <div class="scroll-box"></div>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> performant, declarative, no scroll listeners.</div>
+          <div><strong>Cons:</strong> debugging can be tricky.</div>
+          <div><strong>Limitations:</strong> support is still evolving.</div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="view-transitions">
+        <h2>10. View transitions</h2>
+        <p class="explain">Animate between DOM states with the View Transitions API.</p>
+        <div class="view-transition-demo">
+          <div id="vt-box" class="vt-box">State A</div>
+          <button id="vt-toggle" class="btn btn-secondary" type="button">Toggle state</button>
+        </div>
+        <div class="pros-cons">
+          <div><strong>Pros:</strong> smooth UX, declarative transitions.</div>
+          <div><strong>Cons:</strong> requires supported browsers.</div>
+          <div><strong>Limitations:</strong> fallback needed for unsupported browsers.</div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

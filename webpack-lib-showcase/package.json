@@ -1,0 +1,14 @@
+{
+  "name": "webpack-lib-showcase",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "build:lib": "node node_modules/webpack-cli/bin/cli.js --config webpack.lib.config.js",
+    "build:demo": "node node_modules/webpack-cli/bin/cli.js --config webpack.demo.config.js",
+    "dev": "node node_modules/webpack-dev-server/bin/webpack-dev-server.js --config webpack.dev.config.js"
+  },
+  "devDependencies": {
+    "webpack-cli": "^7.3.2",
+    "webpack-dev-server": "^6.2.0"
+  }
+}
