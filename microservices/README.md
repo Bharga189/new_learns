@@ -2,6 +2,9 @@
 
 A practical, Java/Spring Boot-oriented study of microservice architecture: when to use it, how to get there from a monolith, and the patterns that make it work.
 
+> New to the branch? Start with the [branch briefing](../BRIEFING.md) — it summarises all
+> three guides and the runnable sample on one page.
+
 ## Contents
 
 | Doc | What it covers |

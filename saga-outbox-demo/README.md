@@ -1,5 +1,8 @@
 # Saga + Transactional Outbox — runnable Spring Boot sample
 
+> For the one-page overview of this sample plus the theory guides, see the
+> [branch briefing](../BRIEFING.md).
+
 Three services (`policy-service`, `billing-service`, `claims-service`) demonstrating:
 
 - an **orchestrated saga** with a persisted state machine and compensating actions;

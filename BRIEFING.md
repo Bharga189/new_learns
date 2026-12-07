@@ -1,0 +1,210 @@
+# Branch briefing — `microsercices-deep-drive`
+
+One page to get oriented on everything in this repository: what the learning material
+covers, what the runnable sample actually proves, what was measured, and what is
+deliberately left out.
+
+| Item | Value |
+|---|---|
+| Branch | `microsercices-deep-drive` (4 commits, nothing pushed) |
+| Stack | Java 21, Spring Boot 3.5.16, PostgreSQL, Flyway, Spring Kafka, Resilience4j |
+| Learning material | `microservices/` — 3 Markdown guides (~72 KB) |
+| Runnable sample | `saga-outbox-demo/` — 3 services, 4 Maven modules, 64 Java files |
+| Verification | `./mvnw test` → **10 tests, 0 failures**, no Docker required |
+| Last verified commit | `53c595e6` |
+
+---
+
+## 1. What this branch is for
+
+Two deliverables that are meant to be read together:
+
+1. **The argument** — when microservices help, when they hurt, how to migrate, and
+   which patterns make a distributed system survive failure.
+2. **The proof** — a small but honest Spring Boot system where the hard parts (a saga
+   with compensation, a transactional outbox, a multi-instance relay, retries with
+   backoff, dead letters, Kafka, duplicate delivery) are implemented and run, not just
+   described.
+
+The demo deliberately implements patterns **C2 (Saga), C3 (Transactional Outbox) and
+C4 (Idempotent Consumer)** from the pattern catalogue, plus D1/D2/D3 (timeout, retry,
+circuit breaker) in the synchronous calls.
+
+---
+
+## 2. The learning material
+
+### `microservices/01-monolith-vs-microservices.md`
+Definitions of monolith, modular monolith, distributed monolith and microservice; a
+side-by-side comparison; pros/cons of each; the differences that actually bite;
+when *not* to split; what Amazon, Netflix, Uber, Shopify and Segment really did; the
+same insurance domain written both ways in Spring; a decision checklist.
+
+**Takeaway:** microservices are a trade-off (team independence, fault isolation) paid
+for with distributed-systems complexity. Wrong boundaries give you a distributed
+monolith, which is worse than either extreme.
+
+### `microservices/02-monolith-to-microservices-migration.md`
+Prerequisites, 15 fundamental rules, a decomposition checklist for choosing the first
+cut, the seven-phase Strangler Fig flow with rollback at every phase, common migration
+failures, the Spring Boot tooling involved, and a definition of done for a migrated
+service.
+
+**Takeaway:** migrate one capability at a time behind a façade, never a big-bang
+rewrite, and only after the monolith has tests and observability.
+
+### `microservices/03-microservice-design-patterns.md`
+The catalogue in six groups — decomposition (A1–A5), communication (B1–B12), data
+(C1–C7), resilience (D1–D8), deployment (E1–E6), cross-cutting — each pattern with a
+Spring Boot example, real-world usage and pitfalls, plus a selection cheat sheet and
+the classic anti-patterns.
+
+**Takeaway:** pick patterns from the failure you actually have. Every pattern in the
+catalogue is a cost as well as a benefit.
+
+Reading order: **01 → 02 → 03**, or use 03 as a lookup once you know the problem.
+
+---
+
+## 3. The runnable sample
+
+### Topology
+
+| Service | Port | Database | Owns |
+|---|---|---|---|
+| `policy-service` | 8081 (second replica 8091) | `policy_db` | `policies`, `saga_instances`, `outbox_events` |
+| `billing-service` | 8082 | `billing_db` | `invoices`, `processed_events` |
+| `claims-service` | 8083 | `claims_db` | `coverages`, `processed_events` |
+
+`contracts/` is a shared module of DTOs and event records only — no shared entities, no
+shared tables. Each service runs its own Flyway migrations (`V1__init.sql`,
+`V2__outbox_backoff_and_dead_letter.sql`) and Hibernate `ddl-auto: validate`.
+
+### The saga
+
+```
+create policy → billing: create invoice → claims: open coverage → activate policy
+      └──────────── on any failure ──────────→ cancel coverage → void invoice → cancel policy
+```
+
+- Orchestration-based: the orchestrator lives in `policy-service` because issuing a
+  policy is the policy context's use case. Billing and claims know nothing about the
+  flow.
+- State machine persisted in `saga_instances` (`STARTED → INVOICED → COVERED →
+  COMPLETED`, or `COMPENSATING → FAILED`), exposed via `GET /api/policies/{id}/saga`.
+- Synchronous calls never run inside a database transaction; `SagaPersistence` owns
+  short local transactions between remote steps.
+- Compensation is idempotent and runs in reverse order; a failed compensation is
+  logged for reconciliation rather than swallowing the original error.
+
+### The outbox and relay
+
+- The event row is written **in the same transaction** as the state change, so a
+  committed policy always has its event and a rolled-back policy emits nothing.
+- The relay claims work with
+  `SELECT … WHERE status='PENDING' AND next_attempt_at <= now() ORDER BY … LIMIT 20 FOR UPDATE SKIP LOCKED`.
+  `FOR UPDATE` stops two instances publishing the same row; `SKIP LOCKED` stops them
+  blocking each other.
+- Delivery is at-least-once, so consumers deduplicate on `eventId` in
+  `processed_events` inside the same transaction as the effect.
+- Kafka is the default transport (`outbox.transport: kafka`), keyed by `eventId` so a
+  policy's events stay ordered and every consumer group sees every record.
+- A broker-free HTTP fan-out remains behind `--outbox.transport=http` for local runs
+  without Docker.
+
+---
+
+## 4. What was measured, not assumed
+
+All runs were against a real PostgreSQL server and real service processes.
+
+| Claim | Evidence |
+|---|---|
+| Backoff and dead-lettering work end to end | With `claims-service` stopped, one event failed on attempts 1, 2, 4 and 5 on replica A and attempt 3 on replica B, waiting `500 ms → 1500 ms → 13500 ms`, then became `FAILED` with `lastError` "Connection refused". `GET /admin/outbox` reported 1 dead letter. |
+| Two replicas share one outbox safely | 41 pending events, batch 20, 500 ms interval: replica A published **21**, replica B **20**, intersection **0**, union **41**, outbox ended `SENT 42 / PENDING 0`. Billing logged zero duplicates. |
+| Duplicate Kafka delivery is applied once | `KafkaDuplicateDeliveryTest` publishes the same envelope twice to an embedded broker: invoice `CONFIRMED`, exactly one `processed_events` row, one duplicate log line. |
+| The relay is correct, deterministically | `OutboxRelayTest` holds the row locks inside a blocked transport and shows a second relay claiming zero events. |
+| `V2` upgrades a live `V1` database | Flyway applied only `V2 - outbox backoff and dead letter` to the existing `policy_db`; the outbox was preserved. |
+| The whole suite builds and passes | `./mvnw test` → 10 tests, 0 failures (policy 6, billing 3, claims 1), on embedded PostgreSQL and embedded Kafka 3.9.2. |
+
+Not executed: the **Docker Compose stack**. This environment has no Docker, so the
+Compose file (Postgres 17-alpine + single-node KRaft Kafka 3.9.1) is documented but
+never started. Every test and demo above ran without it.
+
+---
+
+## 5. Running it
+
+With Docker:
+
+```bash
+cd saga-outbox-demo
+docker compose up -d postgres kafka
+./mvnw -DskipTests package
+java -jar policy-service/target/policy-service-1.0.0-SNAPSHOT.jar
+java -jar billing-service/target/billing-service-1.0.0-SNAPSHOT.jar
+java -jar claims-service/target/claims-service-1.0.0-SNAPSHOT.jar
+curl -s -X POST localhost:8081/api/policies -H 'Content-Type: application/json' \
+  -d '{"customerId":"C-100","coverageAmount":1500.00}'
+```
+
+Without Docker (as verified here): point `DB_URL` at any PostgreSQL and add
+`--outbox.transport=http` to policy, `--events.listener=none` to billing and claims.
+Full commands, the failure demo, SQL inspection queries and the two-replica demo are in
+[`saga-outbox-demo/README.md`](saga-outbox-demo/README.md).
+
+---
+
+## 6. Deliberate simplifications
+
+These are teaching choices, not oversights — each is a natural next exercise:
+
+- One PostgreSQL role owns all three databases; production would use one role per
+  service with no cross-database grants.
+- No authentication between services; `/internal/**` and `/admin/**` are trusted.
+- Dead letters are inspectable but replay is a manual SQL `UPDATE` — no replay
+  endpoint, no alerting.
+- Kafka is a single node; no replication, failover or schema registry is demonstrated.
+- The relay holds row locks during the broker round-trip; a two-phase claim
+  (`PENDING → IN_FLIGHT`) would be the fix for very hot outboxes.
+- Invoice/coverage creation relies on a unique constraint for idempotency without
+  explicitly handling the concurrent-insert race.
+
+---
+
+## 7. Repository map
+
+```
+microservices/                      learning material
+  01-monolith-vs-microservices.md
+  02-monolith-to-microservices-migration.md
+  03-microservice-design-patterns.md
+  README.md                         index + reading order
+saga-outbox-demo/
+  contracts/                        DTOs and event records (shared types only)
+  policy-service/                   saga orchestrator, outbox, relay, Kafka producer
+  billing-service/                  invoice writes + Kafka consumer + dedup
+  claims-service/                   coverage writes + Kafka consumer + dedup
+  docker-compose.yml                Postgres 17 + Kafka 3.9.1 (KRaft)
+  README.md                         run instructions, measured results, test matrix
+BRIEFING.md                         this file
+```
+
+Commits: `158213f9` guides · `f232bf9f` saga/outbox sample · `65cbe1ea` PostgreSQL +
+Flyway + `SKIP LOCKED` · `53c595e6` backoff/DLQ + Kafka.
+
+---
+
+## 8. Glossary
+
+| Term | Meaning here |
+|---|---|
+| **Saga** | A sequence of local transactions with compensating actions replacing a distributed transaction. |
+| **Compensation** | Undoing a completed forward step (void invoice, cancel coverage). |
+| **Transactional outbox** | Storing the event in the same DB transaction as the state change, then publishing asynchronously. |
+| **Relay** | The loop that reads pending outbox rows and publishes them. |
+| **`SKIP LOCKED`** | PostgreSQL row-lock mode letting concurrent relays take disjoint batches instead of blocking. |
+| **At-least-once** | Delivery guarantee: every event arrives, but possibly more than once. |
+| **Idempotent consumer** | A consumer that produces the same effect for a repeated event, via `processed_events`. |
+| **Backoff** | Increasing the delay between retries so a sick dependency is not hammered. |
+| **Dead letter** | A `FAILED` outbox row after `max-attempts`, kept for inspection instead of retried forever. |
