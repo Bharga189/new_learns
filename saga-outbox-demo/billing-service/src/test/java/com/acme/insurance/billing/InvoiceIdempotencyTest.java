@@ -4,6 +4,7 @@ import com.acme.insurance.billing.domain.InvoiceRepository;
 import com.acme.insurance.contracts.EventEnvelope;
 import com.acme.insurance.contracts.InvoiceRequest;
 import com.acme.insurance.contracts.PolicyActivated;
+import com.acme.insurance.serviceauth.ServiceTokenMinter;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
@@ -39,6 +40,8 @@ class InvoiceIdempotencyTest {
     private ObjectMapper objectMapper;
     @Autowired
     private InvoiceRepository invoices;
+    @Autowired
+    private ServiceTokenMinter tokens;
 
     @Test
     void repeatedCreateReturnsTheSameInvoice() throws Exception {
@@ -77,6 +80,7 @@ class InvoiceIdempotencyTest {
     private JsonNode postInvoice(String body, UUID policyId) throws Exception {
         String response = mvc.perform(post("/internal/invoices")
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", tokens.bearerHeader("billing-service"))
                         .header("Idempotency-Key", "policy-" + policyId)
                         .content(body))
                 .andExpect(status().isOk())
@@ -87,6 +91,7 @@ class InvoiceIdempotencyTest {
     private void sendEvent(EventEnvelope envelope) throws Exception {
         mvc.perform(post("/internal/events")
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", tokens.bearerHeader("billing-service"))
                         .content(objectMapper.writeValueAsString(envelope)))
                 .andExpect(status().isOk());
     }

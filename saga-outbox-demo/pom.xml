@@ -20,6 +20,7 @@
 
     <modules>
         <module>contracts</module>
+        <module>service-auth</module>
         <module>policy-service</module>
         <module>billing-service</module>
         <module>claims-service</module>
@@ -35,6 +36,11 @@
             <dependency>
                 <groupId>com.acme.insurance</groupId>
                 <artifactId>contracts</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.acme.insurance</groupId>
+                <artifactId>service-auth</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

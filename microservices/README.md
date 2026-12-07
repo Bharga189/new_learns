@@ -20,7 +20,7 @@ A practical, Java/Spring Boot-oriented study of microservice architecture: when 
 
 [`spring-modulith-demo`](../spring-modulith-demo) is the in-process alternative: the same policy/billing/claims domain as three Spring Modulith modules in one deployable and one H2 database. Domain events connect the modules after commit, and `ModularityTests` fails the build when a module imports another module's internals — the boundary check runs in CI on every change. It also enforces roles with `@PreAuthorize` on each module's API, using tokens from the security sample.
 
-[`security-demo`](../security-demo) makes the atlas security section runnable: an `auth-service` that signs JWTs carrying roles, scopes, region and audience, and a `claims-service` that validates them locally and applies `@PreAuthorize` at three levels — role, scope, and a record rule (own region, approve only `OPEN` claims, settle up to a limit). Negative cases — 401, wrong role, wrong region, wrong audience — are covered by tests and work against the running apps with no Docker or external IdP.
+[`security-demo`](../security-demo) makes the atlas security section runnable: an `auth-service` that signs JWTs carrying roles, scopes, region and audience, and a `claims-service` that validates them locally and applies `@PreAuthorize` at three levels — role, scope, and a record rule (own region, approve only `OPEN` claims, settle up to a limit). Negative cases — 401, wrong role, wrong region, wrong audience — are covered by tests and work against the running apps with no Docker or external IdP. A Spring Cloud Gateway edge (`:9100`) now authenticates at the boundary and forwards the caller's token; only `/api/coverages/**` is routed.
 
 ## Reading order
 

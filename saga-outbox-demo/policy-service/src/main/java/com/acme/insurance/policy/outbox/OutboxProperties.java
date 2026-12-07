@@ -3,15 +3,19 @@ package com.acme.insurance.policy.outbox;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
-import java.util.List;
+import java.util.Map;
 
 /**
  * Relay configuration: how events travel, and how often a failing event is
  * retried before it is parked in the dead-letter state.
+ *
+ * <p>{@code subscribers} is keyed by service name rather than a plain URL list,
+ * because each HTTP delivery has to be addressed to that service: the token it
+ * carries is minted for exactly one audience.</p>
  */
 @ConfigurationProperties(prefix = "outbox")
 public record OutboxProperties(
-        List<String> subscribers,
+        Map<String, String> subscribers,
         Transport transport,
         String topic,
         int maxAttempts,
@@ -20,7 +24,7 @@ public record OutboxProperties(
         Duration maxBackoff) {
 
     public OutboxProperties {
-        subscribers = subscribers == null ? List.of() : List.copyOf(subscribers);
+        subscribers = subscribers == null ? Map.of() : Map.copyOf(subscribers);
         transport = transport == null ? Transport.KAFKA : transport;
         topic = topic == null ? "policy-events" : topic;
         maxAttempts = maxAttempts <= 0 ? 5 : maxAttempts;

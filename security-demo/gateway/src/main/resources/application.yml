@@ -1,0 +1,38 @@
+server:
+  port: 9100
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            # Only the public surface is routed. /internal/** is deliberately absent: an
+            # edge that exposes a service's internal API has undone the boundary the
+            # service's own token check is there to protect.
+            - id: claims-service
+              uri: ${CLAIMS_URL:http://localhost:9101}
+              predicates:
+                - Path=/api/coverages,/api/coverages/**
+              # No TokenRelay filter here on purpose: the caller's Authorization header is
+              # already forwarded, and TokenRelay only does anything when the gateway itself
+              # performed an OAuth2 login (see the README).
+
+app:
+  security:
+    issuer: ${AUTH_ISSUER:https://auth.acme.example/realms/insurance}
+    audience: claims-service
+    # DEMO ONLY: the same HS256 secret the issuer signs with. Override with GATEWAY_TOKEN_SECRET.
+    secret: ${GATEWAY_TOKEN_SECRET:dev-only-change-me-0123456789abcdef0123456789abcdef}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.acme.security: INFO

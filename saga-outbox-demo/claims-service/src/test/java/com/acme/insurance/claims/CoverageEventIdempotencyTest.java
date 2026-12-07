@@ -5,6 +5,7 @@ import com.acme.insurance.claims.event.ProcessedEventRepository;
 import com.acme.insurance.contracts.CoverageRequest;
 import com.acme.insurance.contracts.EventEnvelope;
 import com.acme.insurance.contracts.PolicyActivated;
+import com.acme.insurance.serviceauth.ServiceTokenMinter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,8 @@ class CoverageEventIdempotencyTest {
     private CoverageRepository coverages;
     @Autowired
     private ProcessedEventRepository processedEvents;
+    @Autowired
+    private ServiceTokenMinter tokens;
 
     @Test
     void duplicateDeliveryIsIgnored() throws Exception {
@@ -48,6 +51,7 @@ class CoverageEventIdempotencyTest {
 
         mvc.perform(post("/internal/coverages")
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", tokens.bearerHeader("claims-service"))
                         .content(objectMapper.writeValueAsString(
                                 new CoverageRequest(policyId, new BigDecimal("2000.00")))))
                 .andExpect(status().isOk());
@@ -69,6 +73,7 @@ class CoverageEventIdempotencyTest {
     private void deliver(EventEnvelope envelope) throws Exception {
         mvc.perform(post("/internal/events")
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", tokens.bearerHeader("claims-service"))
                         .content(objectMapper.writeValueAsString(envelope)))
                 .andExpect(status().isOk());
     }

@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: claims-service
+  autoconfigure:
+    # This service is a resource server; it has no use for the generated
+    # in-memory user (and its "Using generated security password" log line).
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/claims_db}
     username: ${DB_USER:insurance}
@@ -26,6 +31,12 @@ spring:
 # Integration events consumed from the policy service.
 events:
   topic: ${EVENTS_TOPIC:policy-events}
+
+# Incoming calls on /internal/** must carry a token minted for claims-service.
+service-auth:
+  secret: ${SERVICE_AUTH_SECRET:saga-demo-only-change-me-0123456789abcdef012345}
+  issuer: ${SERVICE_AUTH_ISSUER:https://auth.acme.example/saga-demo}
+  token-ttl: 5m
 
 management:
   endpoints:

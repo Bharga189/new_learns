@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: policy-service
+  autoconfigure:
+    # This service is a resource server; it has no use for the generated
+    # in-memory user (and its "Using generated security password" log line).
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/policy_db}
     username: ${DB_USER:insurance}
@@ -24,11 +29,22 @@ spring:
       acks: all
 
 # Downstream service locations; override with env vars to run on other hosts.
+# The audience is the name the token is minted for: a token for billing-service
+# is refused by claims-service even though both trust the same signing key.
 clients:
   billing:
     url: ${BILLING_URL:http://localhost:8082}
+    audience: billing-service
   claims:
     url: ${CLAIMS_URL:http://localhost:8083}
+    audience: claims-service
+
+# Service-to-service authentication. The secret signs outgoing tokens and
+# validates incoming ones; production would fetch tokens from an IdP instead.
+service-auth:
+  secret: ${SERVICE_AUTH_SECRET:saga-demo-only-change-me-0123456789abcdef012345}
+  issuer: ${SERVICE_AUTH_ISSUER:https://auth.acme.example/saga-demo}
+  token-ttl: 5m
 
 outbox:
   relay-enabled: true
@@ -42,10 +58,11 @@ outbox:
   initial-backoff: 500ms
   backoff-multiplier: 3
   max-backoff: 30s
-  # Only used when transport=http.
+  # Only used when transport=http. Keyed by service name so each delivery gets
+  # a token addressed to that subscriber.
   subscribers:
-    - ${BILLING_EVENTS_URL:http://localhost:8082/internal/events}
-    - ${CLAIMS_EVENTS_URL:http://localhost:8083/internal/events}
+    billing-service: ${BILLING_EVENTS_URL:http://localhost:8082/internal/events}
+    claims-service: ${CLAIMS_EVENTS_URL:http://localhost:8083/internal/events}
 
 resilience4j:
   retry:

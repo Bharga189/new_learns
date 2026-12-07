@@ -6,14 +6,14 @@ deliberately left out.
 
 | Item | Value |
 |---|---|
-| Branch | `microsercices-deep-drive` (8 commits, pushed to origin) |
+| Branch | `microsercices-deep-drive` (10 commits, pushed to origin) |
 | Stack | Java 21, Spring Boot 3.5.16, PostgreSQL, Flyway, Spring Kafka, Resilience4j |
 | Learning material | `microservices/` — 3 Markdown guides (~72 KB) + an animated HTML pattern atlas |
-| Runnable sample | `saga-outbox-demo/` — 3 services, 4 Maven modules, 64 Java files |
+| Runnable sample | `saga-outbox-demo/` — 3 services + 2 shared libraries, 8 Maven modules across the three samples, 71 Java files in the saga sample |
 | Runnable modulith | `spring-modulith-demo/` — 1 app, 3 modules, boundary test and role checks enforced in CI |
-| Runnable security | `security-demo/` — JWT issuer + resource server, roles/scopes/record rules, `@PreAuthorize` in both apps |
-| Verification | `./mvnw test` → **10 tests** in the saga sample, **10** in the modulith sample and **21** in the security sample, 0 failures, no Docker required; CI runs all three on every change |
-| Last verified commit | `9bdd357e` |
+| Runnable security | `security-demo/` — JWT issuer, resource server, and a Spring Cloud Gateway edge: roles/scopes/record rules, `@PreAuthorize`, token relay |
+| Verification | `./mvnw test` → **23 tests** in the saga sample, **10** in the modulith sample and **25** in the security sample, 0 failures, no Docker required; CI runs all three on every change |
+| Last verified commit | `5353bc3d` |
 
 ---
 
@@ -152,18 +152,27 @@ use `policy :: api`) issues an invoice after commit and publishes `InvoiceIssued
 
 ### Role-based security (`security-demo/`)
 
-Two Spring Boot services, no Docker and no external IdP: `auth-service` (port 9000) signs
+Three Spring Boot services, no Docker and no external IdP: `auth-service` (port 9000) signs
 HS256 JWTs with `roles`, `scope`, a custom `region` claim and `aud`; `claims-service`
 (port 9101) validates signature, expiry, issuer and audience locally and authorizes with
 `@PreAuthorize` in three layers — role, scope, and a record rule in `CoverageAccess`
 (own region, `OPEN` to approve, ≤ 50 000 to settle). `/internal/**` accepts only a
 client-credentials token with `ROLE_SERVICE` and `SCOPE_coverages.read`, so a user token
-cannot reach it.
+cannot reach it. `gateway` (port 9100) is a Spring Cloud Gateway Server WebFlux edge that
+authenticates the caller and routes only `/api/coverages/**`, forwarding the caller's own
+token so the service still authorizes the real identity.
 
 Verified over real HTTP: anonymous 401; a viewer reads only its own region and gets 403 on
 approve; an EU adjuster gets 403 on a US record and on a 60 000 settlement; the service
-token succeeds; a token minted for `spring-modulith-demo` gets 401 here. 21 tests cover the
+token succeeds; a token minted for `spring-modulith-demo` gets 401 here. 25 tests cover the
 negative cases, including wrong issuer, expired token and a forged signature.
+
+Through the gateway, with all three processes running: no token → 401 at the edge and the
+downstream is never called; an adjuster token → 200 with the same token arriving at
+claims-service; a viewer's approve → 403 from the service, not the edge; a
+`spring-modulith-demo` token → 401 at the edge; `/internal/**` → 404 because it is not
+routed. `TokenRelay` is deliberately not on the route: the header is already forwarded, and
+the filter only acts when the gateway performed the OAuth2 login itself.
 
 ---
 
@@ -178,7 +187,8 @@ All runs were against a real PostgreSQL server and real service processes.
 | Duplicate Kafka delivery is applied once | `KafkaDuplicateDeliveryTest` publishes the same envelope twice to an embedded broker: invoice `CONFIRMED`, exactly one `processed_events` row, one duplicate log line. |
 | The relay is correct, deterministically | `OutboxRelayTest` holds the row locks inside a blocked transport and shows a second relay claiming zero events. |
 | `V2` upgrades a live `V1` database | Flyway applied only `V2 - outbox backoff and dead letter` to the existing `policy_db`; the outbox was preserved. |
-| The whole suite builds and passes | `./mvnw test` → 10 tests, 0 failures (policy 6, billing 3, claims 1), on embedded PostgreSQL and embedded Kafka 3.9.2. |
+| The whole suite builds and passes | `./mvnw test` → 23 tests, 0 failures (policy 6, billing 8, claims 5, service-auth 4), on embedded PostgreSQL and embedded Kafka 3.9.2. |
+| Internal calls are authenticated in both directions | `InternalApiSecurityTest` (billing, claims) drives MockMvc against the real filter chain: anonymous → 401, token for another service → 401, token signed with another secret → 401, correct audience → 200, public `/api/**` still reaches the handler. `ServiceTokenMinterTest` decodes a minted token and asserts the header a client actually sends. |
 
 Not executed: the **Docker Compose stack**. This environment has no Docker, so the
 Compose file (Postgres 17-alpine + single-node KRaft Kafka 3.9.1) is documented but
@@ -195,6 +205,7 @@ Role-based security needs no Docker at all:
 ```bash
 cd security-demo/auth-service   && ./mvnw spring-boot:run   # :9000, signs tokens
 cd security-demo/claims-service && ./mvnw spring-boot:run   # :9101, checks roles
+cd security-demo/gateway        && ./mvnw spring-boot:run   # :9100, edge
 export TOKEN=$(curl -s localhost:9000/api/login -H 'Content-Type: application/json' \
   -d '{"username":"adjuster","password":"adjuster-password"}' \
   | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
@@ -230,9 +241,11 @@ These are teaching choices, not oversights — each is a natural next exercise:
 
 - One PostgreSQL role owns all three databases; production would use one role per
   service with no cross-database grants.
-- The **saga sample** has no authentication between services; its `/internal/**` and
-  `/admin/**` remain trusted. The security and modulith samples do enforce JWTs, but with a
-  shared HS256 secret instead of an asymmetric key set served over JWKS.
+- The **saga sample** authenticates its service-to-service calls, but with a shared HS256
+  secret each service uses to sign its own token, rather than fetching tokens from an IdP
+  or validating an asymmetric key set served over JWKS. `/admin/**` stays an operator
+  endpoint on the trusted management network, and the Kafka broker itself accepts any
+  producer — broker-level auth (SASL/mTLS) is a separate control from HTTP auth.
 - Dead letters are inspectable but replay is a manual SQL `UPDATE` — no replay
   endpoint, no alerting.
 - Kafka is a single node; no replication, failover or schema registry is demonstrated.
@@ -255,6 +268,7 @@ microservices/                      learning material
   visuals/hero.jpg                  atlas hero illustration
 saga-outbox-demo/
   contracts/                        DTOs and event records (shared types only)
+  service-auth/                     service tokens: mint for an audience, attach, validate
   policy-service/                   saga orchestrator, outbox, relay, Kafka producer
   billing-service/                  invoice writes + Kafka consumer + dedup
   claims-service/                   coverage writes + Kafka consumer + dedup
@@ -268,16 +282,18 @@ spring-modulith-demo/               modular monolith: policy/billing/claims modu
   src/test/java/.../ModularityTests boundary + documentation, fails the build on violations
   src/test/java/.../ApiSecurityTests role matrix: 401, 403, 200 per module
   README.md                         run instructions, flow, security, test matrix
-security-demo/                      roles across two services
+security-demo/                      roles across two services, plus an edge
   auth-service/                     signs JWTs: user login + client credentials
   claims-service/                   resource server: roles, scopes, per-record rules
+  gateway/                          Spring Cloud Gateway: edge authn, routes /api/coverages/**
   README.md                         run instructions, walkthrough, test matrix
 BRIEFING.md                         this file
 ```
 
 Commits: `158213f9` guides · `f232bf9f` saga/outbox sample · `65cbe1ea` PostgreSQL +
 Flyway + `SKIP LOCKED` · `53c595e6` backoff/DLQ + Kafka · `9a85cec4` CI workflow ·
-`9bdd357e` animated atlas with picker and self-check.
+`9bdd357e` animated atlas with picker and self-check · `5353bc3d` runnable security and
+modulith demos.
 
 ---
 

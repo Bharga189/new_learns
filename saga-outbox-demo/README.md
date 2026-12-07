@@ -13,6 +13,8 @@ Three services (`policy-service`, `billing-service`, `claims-service`) demonstra
 - **idempotent consumers** for at-least-once delivery, including duplicate Kafka records;
 - **idempotency keys** on synchronous writes;
 - **Resilience4j** retry + circuit breaker on remote calls;
+- **service-to-service authentication**: every `/internal/**` call carries a short-lived
+  token minted for the service being called;
 - **PostgreSQL with Flyway migrations** and `ddl-auto: validate` per service.
 
 ---
@@ -46,7 +48,9 @@ Three services (`policy-service`, `billing-service`, `claims-service`) demonstra
 | `billing-service` | 8082 | `billing_db` | `invoices`, `processed_events` | invoice creation + confirmation |
 | `claims-service` | 8083 | `claims_db` | `coverages`, `processed_events` | coverage opening + activation |
 
-No service reads another's tables.
+No service reads another's tables. Every `sync` arrow above carries
+`Authorization: Bearer <token>` addressed to the service being called; calls without one
+are answered `401`. See [Service-to-service authentication](#service-to-service-authentication).
 
 ---
 
@@ -76,6 +80,10 @@ java -jar claims-service/target/claims-service-1.0.0-SNAPSHOT.jar
 
 Defaults: `jdbc:postgresql://localhost:5432/<service>_db` and `localhost:9092`. Override with
 `DB_URL`, `DB_USER`, `DB_PASSWORD`, `KAFKA_BOOTSTRAP_SERVERS`, `EVENTS_TOPIC`.
+
+The three services also share `SERVICE_AUTH_SECRET` (the key that signs internal tokens)
+and `SERVICE_AUTH_ISSUER`; the built-in defaults work for a local run, and all three
+services must be given the same values.
 
 On startup each service runs its Flyway migrations (`V1__init.sql`, `V2__outbox_backoff_and_dead_letter.sql`)
 and Hibernate validates the entities against the resulting schema. `V2` upgrades an existing
@@ -295,6 +303,86 @@ subscriber can see the same envelope twice — the same at-least-once semantics,
 
 ---
 
+## Service-to-service authentication
+
+`/internal/**` is not public. The saga's synchronous calls and the HTTP event fan-out carry
+a short-lived JWT that says three things:
+
+```json
+{
+  "iss":   "https://auth.acme.example/saga-demo",
+  "sub":   "policy-service",
+  "aud":   ["billing-service"],
+  "scope": "saga.internal",
+  "exp":   "5 minutes after iat"
+}
+```
+
+| Half | Code | What it does |
+|---|---|---|
+| Mint + attach | `service-auth/.../ServiceTokenMinter.java` | signs a token for one audience, caches it until 30 s before `exp`, and puts `Authorization: Bearer …` on the request |
+| Validate | `service-auth/.../ServiceAuthAutoConfiguration.java` | resource-server chain for `/internal/**`: signature, issuer, audience, `scope` |
+
+The **audience** is what makes this more than a password. Billing and claims hold the same
+signing key, so a token minted for one is cryptographically valid at the other — the
+`aud` claim is the check that refuses it. Getting the URL of a downstream service does not
+hand you a credential for it.
+
+Each client is wrapped once, where it is built:
+
+```java
+@Bean
+RestClient billingRestClient(@Value("${clients.billing.url}") String baseUrl,
+                             @Value("${clients.billing.audience}") String audience,
+                             ServiceTokenMinter tokens, RestClient.Builder builder) {
+    return tokens.authorized(builder, audience)   // adds the interceptor
+            .baseUrl(baseUrl)
+            .requestFactory(requestFactory())
+            .build();
+}
+```
+
+Doing it with an interceptor rather than a fixed header is what keeps a long-lived client
+working past the token's expiry: every request asks the minter for a current token, and the
+minter only signs again when the cached one is about to lapse.
+
+The HTTP fan-out (`--outbox.transport=http`) targets two services, so the header is set per
+subscriber and `outbox.subscribers` is keyed by service name:
+
+```yaml
+outbox:
+  subscribers:
+    billing-service: ${BILLING_EVENTS_URL:http://localhost:8082/internal/events}
+    claims-service: ${CLAIMS_EVENTS_URL:http://localhost:8083/internal/events}
+```
+
+What it looks like when it is wrong:
+
+```bash
+curl -i -s localhost:8082/internal/invoices/11111111-1111-1111-1111-111111111111
+# HTTP/1.1 401 Unauthorized
+# WWW-Authenticate: Bearer error="invalid_token", error_description="Token audience …"
+```
+
+The same call from the saga succeeds, because the token on the billing client names
+`billing-service` as its audience. `InternalApiSecurityTest` in each service pins this down
+without starting a second process.
+
+### What this does not cover
+
+- **Kafka.** Broker records are not signed. Anyone who can produce to `policy-events` can
+  forge an event, so the broker needs its own controls (SASL/TLS, ACLs, a private network).
+  HTTP auth on `/internal/events` only protects the fallback transport.
+- **`/admin/outbox`.** That is an operator endpoint, not service-to-service traffic; here it
+  stays open and would sit behind the management network or a VPN in a deployment.
+- **`/api/**`.** The customer-facing surface is deliberately left open so the walkthrough
+  stays readable; protecting it is the security sample's job.
+- **Key management.** One HS256 secret per environment, configured by hand. A real
+  deployment rotates keys and serves a JWKS endpoint, or uses mTLS and a service mesh,
+  which moves this out of the application entirely.
+
+---
+
 ## Tests
 
 ```bash
@@ -316,6 +404,9 @@ Flyway migrations; the Kafka tests start an embedded broker in the same JVM.
 | `InvoiceIdempotencyTest.repeatedCreateReturnsTheSameInvoice` | replaying invoice creation does not create a second invoice |
 | `InvoiceIdempotencyTest.policyActivatedEventConfirmsTheInvoice` | event consumer applies the effect |
 | `CoverageEventIdempotencyTest.duplicateDeliveryIsIgnored` | the same event delivered twice over HTTP is applied once |
+| `ServiceTokenMinterTest` (4 cases) | a minted token carries issuer, caller, audience and scope; it is reused until it ages out; the interceptor sends it; a token for another audience is rejected |
+| `InternalApiSecurityTest` (billing, 5 cases) | no token → 401, token for claims → 401, token signed with another secret → 401, token for billing → 200, `/api/**` still reaches the handler |
+| `InternalApiSecurityTest` (claims, 4 cases) | the same rule from the claims side: a billing token cannot open a coverage |
 
 ---
 
@@ -337,6 +428,8 @@ Flyway migrations; the Kafka tests start an embedded broker in the same JVM.
 | Kafka consumer + dedup | `billing-service/.../event/PolicyEventKafkaListener.java`, `claims-service/.../PolicyEventKafkaListener.java` |
 | Idempotent consumer | `InvoiceEventProcessor`, `CoverageEventProcessor`, `processed_events` |
 | Idempotency key on writes | `InvoiceService.create()`, `CoverageService.open()` (`policy_id` unique) |
+| Service-to-service auth | `service-auth/.../ServiceTokenMinter.java`, `ServiceAuthAutoConfiguration.java` |
+| Audience-scoped tokens | `ServiceAudienceValidator.java`, `clients.*.audience` in `policy-service/application.yml` |
 | Retry + circuit breaker | `policy-service/.../client/BillingClient.java`, `ClaimsClient.java` |
 | Timeouts | `config/HttpClientConfig.java` |
 | Schema ownership | `{service}/src/main/resources/db/migration/` (`V1`, `V2`) |
@@ -367,7 +460,12 @@ Flyway migrations; the Kafka tests start an embedded broker in the same JVM.
 
 - One PostgreSQL user (`insurance`) owns all three databases; production would use a
   separate role per service with no cross-database grants.
-- No authentication between services; the `/internal/**` and `/admin/**` endpoints are trusted.
+- Service tokens are signed by the services themselves with one shared HS256 secret, rather
+  than fetched from an authorization server; there is no key rotation, no JWKS and no
+  asymmetric key pair.
+- `/admin/**` stays open as an operator endpoint, and the Kafka broker accepts any producer:
+  broker-level authentication (SASL/mTLS) is a separate control from HTTP auth.
+- `/api/**` is not protected; it stands in for the customer-facing API behind an edge.
 - Dead letters are surfaced and documented but replay is a manual SQL update — no replay
   endpoint, no alerting.
 - Kafka is a single-node KRaft broker in Compose; nothing here demonstrates replication or

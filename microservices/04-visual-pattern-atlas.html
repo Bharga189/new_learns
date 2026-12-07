@@ -1735,8 +1735,10 @@ class CoverageControllerSecurityTest {
         Propagation</a> and <a href="#f2">F2 · Gateway Offloading</a> cover the cross-cutting shape.
         Two runnable projects implement what this section describes:
         <a href="../security-demo/README.md"><code>security-demo</code></a> for the two-service
-        case (issuer, resource server, roles, scopes, per-record rules, client credentials) and
-        <a href="../spring-modulith-demo/README.md"><code>spring-modulith-demo</code></a> for the
+        case (issuer, resource server, roles, scopes, per-record rules, client credentials) —
+        now including a Spring Cloud Gateway edge that authenticates at the boundary and
+        forwards the caller's token, with a note on when <code>TokenRelay</code> actually applies —
+        and <a href="../spring-modulith-demo/README.md"><code>spring-modulith-demo</code></a> for the
         same roles checked with <code>@PreAuthorize</code> inside one deployable. Compare the two
         controllers: the annotations are identical, only the failure modes differ.
       </p>
