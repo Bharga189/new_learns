@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './pages/di/auth.guard';
+import { demoGuard, demoResolver } from './pages/routing/routing';
 
 export const routes: Routes = [
   {
@@ -17,6 +18,28 @@ export const routes: Routes = [
     path: 'signals',
     title: 'Signals | Angular 17 → 22',
     loadComponent: () => import('./pages/signals/signals').then((m) => m.SignalsPage),
+  },
+  {
+    path: 'parent-child',
+    title: 'Parent & Child | Angular 17 → 22',
+    loadComponent: () =>
+      import('./pages/parent-child/parent-child').then((m) => m.ParentChildPage),
+  },
+  {
+    path: 'pipes',
+    title: 'Custom Pipes | Angular 17 → 22',
+    loadComponent: () => import('./pages/pipes/pipes').then((m) => m.PipesPage),
+  },
+  {
+    path: 'http',
+    title: 'HTTP & Data | Angular 17 → 22',
+    loadComponent: () => import('./pages/http/http').then((m) => m.HttpPage),
+  },
+  {
+    path: 'interceptors',
+    title: 'Interceptors | Angular 17 → 22',
+    loadComponent: () =>
+      import('./pages/interceptors/interceptors').then((m) => m.InterceptorsPage),
   },
   {
     path: 'standalone',
@@ -59,6 +82,40 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./pages/di/protected').then((m) => m.ProtectedPage),
+  },
+  {
+    path: 'routing',
+    title: 'Routing | Angular 17 → 22',
+    loadComponent: () => import('./pages/routing/routing').then((m) => m.RoutingShellPage),
+    children: [
+      {
+        path: '',
+        title: 'Routing | Angular 17 → 22',
+        loadComponent: () => import('./pages/routing/routing').then((m) => m.RoutingOverviewPage),
+      },
+      {
+        path: 'detail/:id',
+        title: 'Routing Detail | Angular 17 → 22',
+        loadComponent: () => import('./pages/routing/routing').then((m) => m.RoutingDetailPage),
+      },
+      {
+        path: 'query',
+        title: 'Routing Query | Angular 17 → 22',
+        loadComponent: () => import('./pages/routing/routing').then((m) => m.RoutingQueryPage),
+      },
+      {
+        path: 'guarded',
+        title: 'Routing Guarded | Angular 17 → 22',
+        canActivate: [demoGuard],
+        loadComponent: () => import('./pages/routing/routing').then((m) => m.RoutingGuardedPage),
+      },
+      {
+        path: 'resolved',
+        title: 'Routing Resolved | Angular 17 → 22',
+        resolve: { data: demoResolver },
+        loadComponent: () => import('./pages/routing/routing').then((m) => m.RoutingResolvedPage),
+      },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];
