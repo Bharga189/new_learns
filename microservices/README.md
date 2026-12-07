@@ -10,6 +10,10 @@ A practical, Java/Spring Boot-oriented study of microservice architecture: when 
 | [02 — Migration Rules](02-monolith-to-microservices-migration.md) | Prerequisites, the 15 fundamental rules, decomposition checklist, the 7-phase Strangler Fig flow, common failures, Spring Boot tooling, definition of done. |
 | [03 — Design Patterns](03-microservice-design-patterns.md) | The full pattern catalogue in six groups — decomposition, communication, data, resilience, deployment, cross-cutting — each with a Spring Boot example, real-world usage and pitfalls, plus a selection cheat sheet and anti-patterns. |
 
+## Runnable sample
+
+[`saga-outbox-demo`](../saga-outbox-demo) implements patterns C2, C3 and C4 from doc 03 as three Spring Boot services: an orchestrated saga across policy/billing/claims, a transactional outbox, and idempotent consumers. It runs with `./mvnw` alone (H2, no broker or Docker) and includes compensation and duplicate-delivery tests.
+
 ## Reading order
 
 1. **New to the topic?** Read 01, then skim the pattern names in 03.

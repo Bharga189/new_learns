@@ -1,0 +1,71 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: policy-service
+  datasource:
+    url: jdbc:h2:mem:policy;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+
+# Downstream service locations; override with env vars to run on other hosts.
+clients:
+  billing:
+    url: ${BILLING_URL:http://localhost:8082}
+  claims:
+    url: ${CLAIMS_URL:http://localhost:8083}
+
+outbox:
+  relay-enabled: true
+  relay-interval-ms: 1000
+  # Broker-free event bus. Replace the subscribers with a Kafka topic in production.
+  subscribers:
+    - ${BILLING_EVENTS_URL:http://localhost:8082/internal/events}
+    - ${CLAIMS_EVENTS_URL:http://localhost:8083/internal/events}
+
+resilience4j:
+  retry:
+    instances:
+      billing:
+        max-attempts: 3
+        wait-duration: 200ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+      claims:
+        max-attempts: 3
+        wait-duration: 200ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+  circuitbreaker:
+    instances:
+      billing:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 5s
+      claims:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 5s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.acme.insurance: INFO
