@@ -6,12 +6,12 @@ deliberately left out.
 
 | Item | Value |
 |---|---|
-| Branch | `microsercices-deep-drive` (4 commits, nothing pushed) |
+| Branch | `microsercices-deep-drive` (7 commits, pushed to origin) |
 | Stack | Java 21, Spring Boot 3.5.16, PostgreSQL, Flyway, Spring Kafka, Resilience4j |
-| Learning material | `microservices/` — 3 Markdown guides (~72 KB) |
+| Learning material | `microservices/` — 3 Markdown guides (~72 KB) + an animated HTML pattern atlas |
 | Runnable sample | `saga-outbox-demo/` — 3 services, 4 Maven modules, 64 Java files |
-| Verification | `./mvnw test` → **10 tests, 0 failures**, no Docker required |
-| Last verified commit | `53c595e6` |
+| Verification | `./mvnw test` → **10 tests, 0 failures**, no Docker required; CI runs the same on every change to the sample |
+| Last verified commit | `9a85cec4` |
 
 ---
 
@@ -62,7 +62,16 @@ the classic anti-patterns.
 **Takeaway:** pick patterns from the failure you actually have. Every pattern in the
 catalogue is a cost as well as a benefit.
 
-Reading order: **01 → 02 → 03**, or use 03 as a lookup once you know the problem.
+### `microservices/04-visual-pattern-atlas.html`
+A single self-contained page (open it in a browser) that turns the catalogue into animated
+visuals: nine live flow diagrams — synchronous vs asynchronous communication, gateway +
+discovery + load balancing, saga success and compensation, transactional outbox with relay and
+idempotent consumer, circuit-breaker states, CQRS, and retry/backoff through to dead-letter — plus
+all 43 patterns with a description, a real production example and the trade-off each one costs.
+SMIL/CSS animation, no dependencies, respects `prefers-reduced-motion`. An interactive
+problem-to-pattern picker and a six-question self-check run entirely in the page.
+
+Reading order: **01 → 02 → 03**, with **04** open beside you as the visual reference.
 
 ---
 
@@ -180,6 +189,8 @@ microservices/                      learning material
   02-monolith-to-microservices-migration.md
   03-microservice-design-patterns.md
   README.md                         index + reading order
+  04-visual-pattern-atlas.html      animated pattern atlas (self-contained)
+  visuals/hero.jpg                  atlas hero illustration
 saga-outbox-demo/
   contracts/                        DTOs and event records (shared types only)
   policy-service/                   saga orchestrator, outbox, relay, Kafka producer
@@ -191,7 +202,7 @@ BRIEFING.md                         this file
 ```
 
 Commits: `158213f9` guides · `f232bf9f` saga/outbox sample · `65cbe1ea` PostgreSQL +
-Flyway + `SKIP LOCKED` · `53c595e6` backoff/DLQ + Kafka.
+Flyway + `SKIP LOCKED` · `53c595e6` backoff/DLQ + Kafka · `9a85cec4` CI workflow.
 
 ---
 

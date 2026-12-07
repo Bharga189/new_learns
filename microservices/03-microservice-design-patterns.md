@@ -2,6 +2,9 @@
 
 > Part 3 of the *Microservices Deep Drive*.
 > Related: [Monolith vs microservices](01-monolith-vs-microservices.md) · [Migration rules](02-monolith-to-microservices-migration.md)
+>
+> Prefer visuals? The [Visual Pattern Atlas](04-visual-pattern-atlas.html) has animated flow
+> diagrams for the same catalogue, with real-time examples and trade-offs on one page.
 
 Every pattern below is written the same way: **problem → solution → Spring Boot sketch → who uses it → pitfalls**. The code is deliberately condensed; it is meant to be recognisable, not copy-paste production code.
 

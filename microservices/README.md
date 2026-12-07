@@ -12,6 +12,7 @@ A practical, Java/Spring Boot-oriented study of microservice architecture: when 
 | [01 — Monolith vs. Microservices](01-monolith-vs-microservices.md) | Definitions, modular monolith, distributed monolith, side-by-side comparison, pros/cons of each, the differences that actually bite, when *not* to split, real-world evidence (Amazon, Netflix, Uber, Shopify, Segment), decision checklist. |
 | [02 — Migration Rules](02-monolith-to-microservices-migration.md) | Prerequisites, the 15 fundamental rules, decomposition checklist, the 7-phase Strangler Fig flow, common failures, Spring Boot tooling, definition of done. |
 | [03 — Design Patterns](03-microservice-design-patterns.md) | The full pattern catalogue in six groups — decomposition, communication, data, resilience, deployment, cross-cutting — each with a Spring Boot example, real-world usage and pitfalls, plus a selection cheat sheet and anti-patterns. |
+| [04 — Visual Pattern Atlas (HTML)](04-visual-pattern-atlas.html) | Open in a browser. Nine animated flow diagrams (sync vs async, gateway + discovery, saga success and compensation, outbox relay, circuit breaker, CQRS, retry/backoff), all 43 patterns with real-time examples and trade-offs, the cheat sheet, an interactive problem-to-pattern picker and a six-question self-check. No dependencies — works offline. |
 
 ## Runnable sample
 
