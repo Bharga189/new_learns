@@ -15,6 +15,7 @@ tool surface and follow the Freebuff-only constraint.
 | `react_agent.ts` | TypeScript | A1 ReAct | Same as react_agent_demo.py but in TypeScript |
 | `hand_off_note.md` | Markdown | Hand-off protocol | Format and example for agent hand-offs |
 | `scratchpad.md` | Markdown | C2 Summary Memory | Scratchpad format for cross-turn / cross-agent state |
+| `ui_sign_agent_demo.py` | Python | A1 ReAct (UI sign-in) | Agentic UI sign-in flow: credential validation, token minting, token delivery |
 
 ## Running the Python examples
 
