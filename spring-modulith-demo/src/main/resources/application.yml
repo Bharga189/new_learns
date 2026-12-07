@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: spring-modulith-demo
+  datasource:
+    # In-memory H2 so the demo runs with `./mvnw spring-boot:run` and no Docker.
+    url: ${DB_URL:jdbc:h2:mem:modulith;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          # Creates EVENT_PUBLICATION on start (off by default). In production a migration
+          # tool owns this table; the demo keeps it self-contained.
+          enabled: true
+      # On startup, republish publications that never completed (listener failed or the
+      # process died mid-handling). This is the in-process outbox story.
+      republish-outstanding-events-on-restart: true
+
+app:
+  security:
+    # Same issuer, secret and claim shape as security-demo/, so a token minted there works here.
+    issuer: ${AUTH_ISSUER:https://auth.acme.example/realms/insurance}
+    audience: spring-modulith-demo
+    # DEMO ONLY. Production points at a JWKS URI and holds only public key material.
+    secret: ${MODULITH_TOKEN_SECRET:dev-only-change-me-0123456789abcdef0123456789abcdef}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  level:
+    com.acme.insurance: INFO
+    org.springframework.modulith: INFO

@@ -1,0 +1,60 @@
+name: spring-modulith-demo
+
+on:
+  push:
+    paths:
+      - 'spring-modulith-demo/**'
+      - '.github/workflows/spring-modulith-demo-ci.yml'
+  pull_request:
+    paths:
+      - 'spring-modulith-demo/**'
+      - '.github/workflows/spring-modulith-demo-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spring-modulith-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spring-modulith-demo
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: spring-modulith-demo/pom.xml
+
+      # ModularityTests fails the build when a module reaches past its declared
+      # dependencies, so the modulith boundaries are enforced on every change.
+      # No Docker: the app uses an in-memory H2 database.
+      - name: Build and test
+        run: ./mvnw -B -ntp verify
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-modulith-surefire-reports
+          path: spring-modulith-demo/target/surefire-reports/
+          if-no-files-found: ignore
+
+      - name: Upload generated module docs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-modulith-docs
+          path: spring-modulith-demo/target/spring-modulith-docs/
+          if-no-files-found: ignore

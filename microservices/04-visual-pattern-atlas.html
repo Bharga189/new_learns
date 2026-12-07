@@ -269,6 +269,45 @@
   #quizScore { font-size: 14px; color: var(--muted); }
   #quizScore b { color: #fff; }
 
+  /* ---------- spring examples ---------- */
+  .part {
+    border: 1px solid var(--line); border-radius: 14px; padding: 24px;
+    background: rgba(17,31,54,.45); margin-top: 22px;
+  }
+  .part h3 { font-size: 19px; margin-bottom: 10px; }
+  .part > p { color: #a9bcd4; font-size: 14.5px; }
+  .part h4 { font-size: 14px; margin: 20px 0 4px; color: #dbe6f4; }
+  .code { margin: 8px 0 4px; border: 1px solid #1e3350; border-radius: 10px; overflow: hidden; background: #08111f; }
+  .code .file {
+    font-size: 12px; letter-spacing: .04em; color: #7f9ab8; padding: 8px 14px;
+    border-bottom: 1px solid #16283f; background: #0b1526;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .code pre {
+    margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.65;
+    color: #cfe0f3; tab-size: 2;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .code pre .c { color: #5f7d99; }
+  .note { font-size: 13.5px; color: var(--muted); margin: 10px 0 0; }
+  .note b { color: #dbe6f4; }
+  .part p code, .note code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .92em; color: #9fd6ff; background: rgba(56,189,248,.08);
+    padding: 1px 5px; border-radius: 5px;
+  }
+
+  /* ---------- modulith pros/cons ---------- */
+  .pc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  .pc { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: rgba(17,31,54,.45); }
+  .pc h4 { margin: 0 0 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  .pc.good h4 { color: var(--green); }
+  .pc.bad h4 { color: #fca5a5; }
+  .pc ul { margin: 0; padding-left: 18px; font-size: 14px; color: #a9bcd4; }
+  .pc li { margin: 8px 0; }
+  .pc li b { color: #dbe6f4; }
+  @media (max-width: 720px) { .pc-grid { grid-template-columns: 1fr; } }
+
   @media (prefers-reduced-motion: reduce) {
     .edge-flow, .edge-flow-red, .pulse, .cb-state { animation: none; }
     html { scroll-behavior: auto; }
@@ -304,6 +343,9 @@
     <a href="#features">Features</a>
     <a href="#communication">Communication</a>
     <a href="#flows">Animated flows</a>
+    <a href="#spring">Spring code</a>
+    <a href="#modulith">Modulith</a>
+    <a href="#security">Security</a>
     <a href="#practice">Picker</a>
     <a href="#catalogue">Catalogue</a>
     <a href="#cheatsheet">Cheat sheet</a>
@@ -1023,6 +1065,685 @@
   </div>
 </section>
 
+<!-- ================= SPRING EXAMPLES ================= -->
+<section id="spring">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Wiring it up</div>
+      <h2>Spring Config Server and Spring Cloud Gateway, by example</h2>
+      <p>
+        Both are ordinary Spring Boot applications, not platform magic. Below is the smallest
+        useful setup for each, with the line that matters explained — what it does, why it is
+        there, and what breaks in production if you forget it.
+      </p>
+    </div>
+
+    <div class="part">
+      <h3>1. Spring Cloud Config Server — one source of truth per service and profile</h3>
+      <p>
+        Twelve services each carry their own <code>application.yml</code>; a database URL or a
+        feature flag changes and twelve pull requests follow. A Config Server moves that
+        configuration behind one HTTP endpoint: <code>/{application}/{profile}</code>. Clients fetch
+        their file at startup, before any bean is created, and merge it into the environment.
+        The backing store is git by default — which gives you versioning, review and rollback for
+        configuration — but it can also be a filesystem or Vault.
+      </p>
+
+      <h4>The server: annotation, port, backend</h4>
+      <div class="code"><div class="file">config-server/src/main/java/.../ConfigServerApplication.java</div><pre>@SpringBootApplication
+@EnableConfigServer
+public class ConfigServerApplication {
+
+  public static void main(String[] args) {
+    SpringApplication.run(ConfigServerApplication.class, args);
+  }
+}</pre></div>
+
+      <div class="code"><div class="file">config-server/src/main/resources/application.yml</div><pre>server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+  profiles:
+    active: git
+  cloud:
+    config:
+      server:
+        git:
+          uri: https://github.com/acme/platform-config
+          default-label: main
+          search-paths: "{application}"   <span class="c"># policy-service/ , billing-service/ …</span></pre></div>
+
+      <p class="note">
+        <b>What it serves:</b> a request for <code>policy-service/dev</code> resolves to
+        <code>policy-service-dev.yml</code>, then <code>policy-service.yml</code>, then
+        <code>application-dev.yml</code>, then <code>application.yml</code> — more specific wins. Keep
+        secrets out of this repo; point the server at Vault for those instead.
+      </p>
+
+      <h4>The client: import the server, choose the profile</h4>
+      <div class="code"><div class="file">policy-service/src/main/resources/application.yml</div><pre>spring:
+  application:
+    name: policy-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  config:
+    import: "optional:configserver:http://config-server:8888"
+  cloud:
+    config:
+      fail-fast: true
+      retry:
+        max-attempts: 6</pre></div>
+
+      <p class="note">
+        <b><code>optional:</code></b> lets the service boot with its local defaults when the server is
+        unreachable; drop the prefix where the service genuinely cannot start without its config.
+        <b>The failure mode to plan for:</b> a Config Server is a startup dependency for every
+        service, so run it replicated and rely on <code>fail-fast</code> plus retries — silent
+        fallbacks are how two environments end up sharing one database.
+      </p>
+
+      <h4>Refreshing without a restart</h4>
+      <div class="code"><div class="file">policy-service/.../PricingController.java</div><pre>@RestController
+@RefreshScope   <span class="c">// rebuilt when /actuator/refresh is called</span>
+class PricingController {
+
+  @Value("${pricing.surge-factor:1.0}")
+  private double surgeFactor;
+
+  @GetMapping("/internal/pricing/surge")
+  double surge() {
+    return surgeFactor;
+  }
+}</pre></div>
+
+      <div class="code"><div class="file">terminal</div><pre><span class="c"># needs spring-boot-starter-actuator and the refresh endpoint exposed</span>
+curl -X POST localhost:8081/actuator/refresh</pre></div>
+
+      <p class="note">
+        <b>Why <code>@RefreshScope</code>:</b> a plain singleton <code>@Value</code> is injected once and
+        never changes; a refresh-scoped bean is destroyed and rebuilt on the next call, so it reads
+        the new value. <code>@ConfigurationProperties</code> beans are rebound automatically. For a
+        whole fleet, publish the refresh over Spring Cloud Bus (Kafka or RabbitMQ) instead of
+        curling every instance.
+      </p>
+    </div>
+
+    <div class="part">
+      <h3>2. Spring Cloud Gateway — a thin, reactive edge in front of the services</h3>
+      <p>
+        A route is three things: an <b>id</b>, a <b>predicate</b> that decides whether the request
+        matches, and <b>filters</b> that rewrite it on the way in or out. <code>lb://policy-service</code>
+        means “resolve instances through discovery and load-balance across them”, which is why the
+        same route works when pods come and go. Routes are evaluated in order, so put the specific
+        path before the catch-all.
+      </p>
+
+      <h4>Declarative routes, with resilience and quotas attached</h4>
+      <div class="code"><div class="file">gateway/src/main/resources/application.yml</div><pre>spring:
+  cloud:
+    gateway:
+      routes:
+        - id: policy
+          uri: lb://policy-service
+          predicates:
+            - Path=/api/policies/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: policyCb
+                fallbackUri: forward:/fallback/policy
+            - name: Retry
+              args:
+                retries: 2
+                methods: GET
+                series: SERVER_ERROR
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
+                key-resolver: "#{@apiKeyResolver}"</pre></div>
+
+      <h4>The same route in Java, when the path needs logic</h4>
+      <div class="code"><div class="file">gateway/.../GatewayConfig.java</div><pre>@Configuration
+class GatewayConfig {
+
+  @Bean
+  RouteLocator routes(RouteLocatorBuilder builder) {
+    return builder.routes()
+        .route("billing", r -> r.path("/api/invoices/**")
+            .filters(f -> f.stripPrefix(1)
+                .addRequestHeader("X-Edge", "gateway")
+                .circuitBreaker(c -> c.setName("billingCb")
+                    .setFallbackUri("forward:/fallback/billing")))
+            .uri("lb://billing-service"))
+        .build();
+  }
+
+  <span class="c">// one rate-limit bucket per API key, shared across instances via Redis</span>
+  @Bean
+  KeyResolver apiKeyResolver() {
+    return exchange -> Mono.justOrEmpty(
+        exchange.getRequest().getHeaders().getFirst("X-Api-Key"));
+  }
+}</pre></div>
+
+      <p class="note">
+        <b>Dependencies:</b> <code>spring-cloud-starter-gateway-server-webflux</code> (named
+        <code>spring-cloud-starter-gateway</code> before 2025), <code>spring-cloud-starter-loadbalancer</code>
+        for <code>lb://</code>, <code>spring-cloud-starter-circuitbreaker-reactor-resilience4j</code> for the
+        breaker, and the reactive Redis starter for the rate limiter. Do <b>not</b> add
+        <code>spring-boot-starter-web</code> — it switches the app to servlet mode and the gateway will
+        not start.
+      </p>
+
+      <p class="note">
+        <b>Keep it thin:</b> routing, TLS, auth, rate limits, CORS and tracing belong here; pricing
+        rules and order workflows do not. Authentication is a <code>GlobalFilter</code> with an
+        <code>Ordered</code> value, but downstream services still validate the token themselves —
+        defence in depth, because the gateway is not the only way into the cluster.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SPRING MODULITH ================= -->
+<section id="modulith">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">The middle path</div>
+      <h2>Spring Modulith — a monolith that enforces its own seams</h2>
+      <p>
+        Most teams face a false choice: a big ball of mud or a distributed system. Spring Modulith
+        is the third option. It keeps one deployable and one database, but makes the internal
+        boundaries explicit and lets the build fail when a module reaches where it should not.
+        It is a toolkit, not a runtime — your application is still a Spring Boot app.
+      </p>
+    </div>
+
+    <div class="part">
+      <h3>How the boundary is actually defined</h3>
+      <p>
+        A module is a direct sub-package of the application's main package. What a module exposes
+        is a convention: the root package is public, sub-packages are internal unless opened with
+        <code>@NamedInterface</code>. <code>@ApplicationModule</code> declares the only dependencies a
+        module may use, and <code>verify()</code> turns that declaration into a failing test.
+      </p>
+
+      <div class="code"><div class="file">claims/src/main/java/com/acme/insurance/claims/package-info.java</div><pre>@org.springframework.modulith.ApplicationModule(
+    displayName = "Claims",
+    allowedDependencies = { "policy :: api", "billing :: events" })
+package com.acme.insurance.claims;</pre></div>
+
+      <div class="code"><div class="file">policy/src/main/java/com/acme/insurance/policy/api/package-info.java</div><pre>@org.springframework.modulith.NamedInterface("api")   <span class="c">// the only visible part</span>
+package com.acme.insurance.policy.api;</pre></div>
+
+      <p class="note">
+        <b>Why this matters more than package names:</b> a normal monolith also has packages, but
+        nothing stops <code>claims</code> from injecting <code>PolicyRepository</code>. Here that import
+        fails <code>ApplicationModules…verify()</code>, so the architecture is checked in CI instead of
+        in code review.
+      </p>
+
+      <h4>Communication inside the monolith: domain events, after commit</h4>
+      <div class="code"><div class="file">policy/.../PolicyService.java + billing/.../InvoiceStarter.java</div><pre><span class="c">// a fact, published in the same transaction as the state change</span>
+public record PolicyActivated(UUID policyId) {}
+
+@Transactional
+public void activate(UUID id) {
+  Policy policy = repository.activate(id);
+  events.publishEvent(new PolicyActivated(policy.getId()));
+}
+
+<span class="c">// another module reacts after the commit, in its own transaction</span>
+@Component
+class InvoiceStarter {
+
+  @ApplicationModuleListener
+  void on(PolicyActivated event) {
+    invoices.createFor(event.policyId());
+  }
+}</pre></div>
+
+      <p class="note">
+        <b><code>@ApplicationModuleListener</code></b> is a transactional listener that runs after the
+        publisher commits, asynchronously and in a new transaction. Add a registry starter
+        (<code>spring-modulith-starter-jdbc</code> or <code>-jpa</code>) and every publication is
+        recorded in an event publication registry: listeners that never completed are marked <code>FAILED</code> and can be
+        resubmitted, or replayed on the next start when
+        <code>spring.modulith.events.republish-outstanding-events-on-restart=true</code> is set. That
+        is the in-process equivalent of the outbox pattern — no broker required.
+      </p>
+
+      <h4>Verification and living documentation</h4>
+      <div class="code"><div class="file">src/test/java/.../ModularityTests.java</div><pre>@Test
+void modulesRespectTheirBoundaries() {
+  ApplicationModules modules = ApplicationModules.of(InsuranceApplication.class);
+
+  modules.verify();                                  <span class="c">// cycles, illegal imports, internal access</span>
+  new Documenter(modules).writeDocumentation();      <span class="c">// C4/PlantUML into target/</span>
+}
+
+<span class="c">// a slice test that only boots this module and its allowed dependencies</span>
+@ApplicationModuleTest
+class BillingIntegrationTests {
+  @Test
+  void invoiceIsCreated(Scenario scenario) {
+    UUID policyId = UUID.randomUUID();
+
+    scenario.publish(new PolicyActivated(policyId))
+            .andWaitForStateChange(() -> invoices.findByPolicyId(policyId))
+            .andVerify(invoice -> assertThat(invoice).isPresent());
+  }
+}</pre></div>
+
+      <p class="note">
+        <b>Extraction is built in:</b> when a module does need to leave, its published interface is
+        already the service contract, and         <code>@Externalized</code> on an event can route it to Kafka
+        or RabbitMQ without rewriting the domain code. That is why Modulith is a migration vehicle,
+        not a dead end.
+      </p>
+
+      <p class="note">
+        <b>Runnable in this repo:</b> the
+        <a href="../spring-modulith-demo/README.md"><code>spring-modulith-demo</code></a> project
+        implements exactly this shape — <code>policy</code>, <code>billing</code> and
+        <code>claims</code> as three modules — and its
+        <code>ModularityTests</code> fails the build when a module imports another module's
+        internals. That test runs in CI on every change. The same app also enforces roles with
+        <code>@PreAuthorize</code> on each module's API, using tokens from
+        <a href="../security-demo/README.md"><code>security-demo</code></a>.
+      </p>
+    </div>
+
+    <div class="part">
+      <h3>Modular monolith vs. microservices vs. plain monolith</h3>
+      <div class="table-wrap" style="overflow-x:auto;margin-top:16px">
+        <table>
+          <thead>
+            <tr><th>Dimension</th><th>Plain monolith</th><th>Spring Modulith</th><th>Microservices</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Deployable units</td><td>1</td><td>1</td><td>N, independent</td></tr>
+            <tr><td>Boundary enforcement</td><td>Convention, code review</td><td>Build-time verification (<code>verify()</code>)</td><td>Network + separate repos/pipelines</td></tr>
+            <tr><td>Module call</td><td>In-process, any class</td><td>In-process, published interface or event</td><td>Network call, may fail or time out</td></tr>
+            <tr><td>Transactions</td><td>One local ACID transaction</td><td>One local ACID transaction; events after commit</td><td>Saga, outbox, compensation</td></tr>
+            <tr><td>Consistency</td><td>Strong</td><td>Strong inside; eventual between extracted services later</td><td>Eventual</td></tr>
+            <tr><td>Failure domain</td><td>Whole app</td><td>Whole app (modules can be bulkheaded in-process)</td><td>Per service, with breakers</td></tr>
+            <tr><td>Scaling unit</td><td>Whole app</td><td>Whole app (N copies)</td><td>Per service</td></tr>
+            <tr><td>Release cadence</td><td>One release train</td><td>One release train</td><td>Per team, per service</td></tr>
+            <tr><td>Ops cost</td><td>Low</td><td>Low, plus a boundary test and docs generation</td><td>High: mesh, tracing, on-call, platform</td></tr>
+            <tr><td>Debugging</td><td>One stack trace</td><td>One stack trace, module-aware</td><td>Distributed trace across services</td></tr>
+            <tr><td>Refactoring a boundary</td><td>Cheap (IDE rename)</td><td>Cheap (IDE rename), then re-run verify</td><td>Contract change + coordinated deploy</td></tr>
+            <tr><td>Tech stack</td><td>One</td><td>One (JVM)</td><td>Polyglot where justified</td></tr>
+            <tr><td>Best fit</td><td>Small, early, unclear domain</td><td>One-to-few teams, understood domain, unsure about splitting</td><td>Many teams, independent releases, real scaling or compliance forces</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pc-grid">
+        <div class="pc good">
+          <h4>Pros of Modulith</h4>
+          <ul>
+            <li><b>Real transactions.</b> No saga, no outbox, no compensation: a module boundary is still a method call inside one ACID transaction.</li>
+            <li><b>Cheap to change.</b> Moving a class between modules is an IDE refactor, not a versioned API migration.</li>
+            <li><b>Fast and simple to run.</b> One artifact, one database, one trace, one on-call rotation.</li>
+            <li><b>Boundaries that fail the build.</b> Cycles and illegal imports are caught in CI, so the architecture resists decay.</li>
+            <li><b>A migration path, not a trap.</b> Modules already expose APIs and events; split one out when a concrete force appears.</li>
+            <li><b>Free documentation.</b> <code>Documenter</code> turns the module graph into C4/PlantUML diagrams that cannot drift from the code.</li>
+          </ul>
+        </div>
+        <div class="pc bad">
+          <h4>Cons of Modulith</h4>
+          <ul>
+            <li><b>One release train.</b> A one-line claims fix ships the whole application, so teams still coordinate releases.</li>
+            <li><b>Shared blast radius.</b> A memory leak or thread-pool exhaustion in one module degrades every other module.</li>
+            <li><b>Scale everything together.</b> You cannot give search ten replicas and leave returns at one.</li>
+            <li><b>One schema and one migration history.</b> Module-private tables need discipline; the database does not enforce the seams.</li>
+            <li><b>One stack.</b> A Python ML module or a Go ingest path has to become a separate service.</li>
+            <li><b>Boundaries are only as good as the rules.</b> <code>allowedDependencies</code> is a declaration developers can widen; verification catches violations, not bad decisions.</li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="note" style="margin-top:18px">
+        <b>How to decide:</b> start with a Modulith when the domain is still being discovered, the team
+        is small, or you cannot yet name a force that needs independent deployment. Extract a module
+        into a service when at least one is true: it needs its own release cadence, it is a genuine
+        scaling hotspot, it must be isolated for compliance or failure reasons, or it needs a different
+        runtime. “Microservices are modern” is not on that list — see <a href="01-monolith-vs-microservices.md">guide 01</a>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECURITY ================= -->
+<section id="security">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Who may do what</div>
+      <h2>Role-based security across services — four Spring Boot approaches that stack</h2>
+      <p>
+        Authentication answers “who is calling”. Authorization answers “may they do this”. In a
+        microservice system the identity is established once, but the decision has to be repeated in
+        every service that owns data, because the network is not a trust boundary. The four
+        approaches below are not a menu of alternatives — they are layers, met in this order as a
+        request travels inward.
+      </p>
+    </div>
+
+    <div class="part">
+      <h3>1. One issuer, every service a resource server</h3>
+      <p>
+        An identity provider — Keycloak, Entra ID, Auth0 or a Spring Authorization Server — mints the
+        token once. Every service adds
+        <code>spring-boot-starter-oauth2-resource-server</code> and validates the token <b>locally</b>:
+        signature against the issuer's JWKS (cached), expiry, issuer and audience. No call back to the
+        identity provider on the request path, so latency and availability stay in your control.
+      </p>
+
+      <div class="code"><div class="file">claims-service/src/main/resources/application.yml</div><pre>spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://auth.acme.example/realms/insurance
+          audiences: claims-service     <span class="c"># reject a token minted for billing</span></pre></div>
+
+      <p class="note">
+        <b>Why <code>audiences</code> matters more than anything else here:</b> without it, any valid
+        token from the realm works on every service, so a read-only partner integration becomes a
+        claims-approval credential the moment it is replayed one hop sideways. Boot validates the
+        <code>aud</code> claim when the property is set. Pair it with the smallest scopes that still
+        let the caller do its job, which is the “least privilege” half of
+        <a href="#f1">F1 · Access Token Propagation</a>.
+      </p>
+
+      <h4>Turn JWT claims into Spring authorities</h4>
+      <div class="code"><div class="file">claims-service/.../security/SecurityConfig.java</div><pre>@Configuration
+@EnableMethodSecurity
+class SecurityConfig {
+
+  @Bean
+  SecurityFilterChain api(HttpSecurity http) throws Exception {
+    return http
+        .csrf(csrf -&gt; csrf.disable())            <span class="c">// bearer-only, no cookie session</span>
+        .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(auth -&gt; auth
+            .requestMatchers("/actuator/health/**").permitAll()
+            .anyRequest().authenticated())        <span class="c">// deny by default</span>
+        .oauth2ResourceServer(oauth -&gt; oauth.jwt(jwt -&gt; jwt.jwtAuthenticationConverter(jwtConverter())))
+        .build();
+  }
+
+  private JwtAuthenticationConverter jwtConverter() {
+    var scopes = new JwtGrantedAuthoritiesConverter();      <span class="c">// scope → SCOPE_*</span>
+    var converter = new JwtAuthenticationConverter();
+
+    converter.setJwtGrantedAuthoritiesConverter(jwt -&gt; {
+      Collection&lt;GrantedAuthority&gt; authorities = new ArrayList&lt;&gt;(scopes.convert(jwt));
+      List&lt;String&gt; roles = jwt.getClaimAsStringList("roles");   <span class="c">// Keycloak: realm_access.roles</span>
+      if (roles != null) {
+        roles.forEach(r -&gt; authorities.add(new SimpleGrantedAuthority("ROLE_" + r)));
+      }
+      return authorities;
+    });
+    return converter;
+  }
+}</pre></div>
+
+      <p class="note">
+        <b>Runnable in this repo:</b>
+        <a href="../security-demo/README.md"><code>security-demo/</code></a> is exactly this
+        shape — an <code>auth-service</code> that signs roles, scopes, region and audience into a
+        JWT, and a <code>claims-service</code> that validates all four locally. A token minted for
+        the Modulith app is rejected there with <code>401</code>, and its tests assert that.
+      </p>
+
+      <p class="note">
+        <b>Roles and scopes are different things.</b> A <b>role</b> is what the person is
+        (<code>CLAIMS_ADJUSTER</code>); a <b>scope</b> is what this token was granted for
+        (<code>claims.approve</code>). Map both into authorities — roles with the <code>ROLE_</code>
+        prefix, scopes already prefixed as <code>SCOPE_</code> — and prefer scopes for
+        machine-to-machine tokens, which have no human role at all.
+      </p>
+    </div>
+
+    <div class="part">
+      <h3>2. Method-level authorization with roles, scopes and data</h3>
+      <p>
+        URL patterns express coarse rules; business rules need arguments. With
+        <code>@EnableMethodSecurity</code> a method declares exactly who may call it, and the check
+        runs before the body executes. Prefer this to hand-written <code>if (user.isAdmin())</code>
+        blocks, which get forgotten on the next endpoint someone adds.
+      </p>
+
+      <div class="code"><div class="file">claims-service/.../api/CoverageController.java</div><pre>@RestController
+@RequestMapping("/api/coverages")
+class CoverageController {
+
+  @GetMapping("/{id}")
+  @PreAuthorize("hasAnyRole('CLAIMS_VIEWER', 'CLAIMS_ADJUSTER')")
+  CoverageView get(@PathVariable UUID id) { ... }
+
+  @PostMapping("/{id}/approve")
+  @PreAuthorize("hasRole('CLAIMS_ADJUSTER') and hasAuthority('SCOPE_claims.approve')")
+  CoverageView approve(@PathVariable UUID id) { ... }
+
+  <span class="c">// a role is not enough: the adjuster may only touch their own region</span>
+  @PostMapping("/{id}/settle")
+  @PreAuthorize("hasRole('CLAIMS_ADJUSTER') and @coverageAccess.canSettle(#id, authentication)")
+  CoverageView settle(@PathVariable UUID id) { ... }
+}</pre></div>
+
+      <p class="note">
+        <b>Roles are coarse by design.</b> The moment a rule depends on the record
+        (“<i>this</i> adjuster, <i>this</i> region, amounts under 50k”) it is an authorization
+        policy, not a role. Keep it in a bean the expression can call, so it is unit-testable and
+        visible in one place. <code>@Secured("ROLE_X")</code> and the JSR-250
+        <code>@RolesAllowed("X")</code> are the older spellings; they cannot express data rules, so
+        new code should use <code>@PreAuthorize</code>.
+      </p>
+
+      <p class="note">
+        <b>Two traps:</b> <code>hasRole('CLAIMS_ADJUSTER')</code> adds the <code>ROLE_</code> prefix
+        itself — writing <code>hasRole('ROLE_CLAIMS_ADJUSTER')</code> looks for
+        <code>ROLE_ROLE_…</code> and silently denies everyone. And method security is a proxy: a
+        self-invocation inside the same bean bypasses it, so enforce at the entry point that the
+        request actually reaches.
+      </p>
+    </div>
+
+    <div class="part">
+      <h3>3. Offload the login to the gateway — but keep the check downstream</h3>
+      <p>
+        Browsers should not each implement OIDC. Spring Cloud Gateway can run the authorization-code
+        flow, hold the session, and relay the access token on the proxied call with a single
+        <code>TokenRelay</code> filter. That is <a href="#f2">F2 · Gateway Offloading</a>: one place
+        for login, CORS, TLS and token refresh.
+      </p>
+
+      <div class="code"><div class="file">api-gateway/src/main/resources/application.yml</div><pre>spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: api-gateway
+            client-secret: ${GATEWAY_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            scope: openid, profile
+        provider:
+          keycloak:
+            issuer-uri: https://auth.acme.example/realms/insurance
+  cloud:
+    gateway:
+      default-filters:
+        - TokenRelay                 <span class="c"># copy the user's token onto the proxied request</span>
+      routes:
+        - id: claims
+          uri: lb://claims-service
+          predicates:
+            - Path=/api/coverages/**</pre></div>
+
+      <div class="code"><div class="file">api-gateway/.../SecurityConfig.java</div><pre>@Bean
+SecurityWebFilterChain edge(ServerHttpSecurity http) {
+  return http
+      .authorizeExchange(ex -&gt; ex
+          .pathMatchers("/actuator/health/**").permitAll()
+          .anyExchange().authenticated())
+      .oauth2Login(Customizer.withDefaults())
+      .build();
+}</pre></div>
+
+      <p class="note">
+        <b>This does not replace approach 1.</b> <code>TokenRelay</code> proves nothing to
+        <code>claims-service</code>; the service still validates the JWT and its audience, because
+        anything that can reach the cluster network is a caller too. And never let the gateway
+        synthesise an <code>X-User</code> / <code>X-Roles</code> header from an unverified source and
+        have downstream services trust it — that is the classic confused-deputy hole. If you must
+        pass identity in headers, sign them and verify the signature at the receiver.
+      </p>
+
+      <p class="note">
+        <b>Pure-API callers</b> (SPA with PKCE, mobile, partners) usually skip the gateway session and
+        send <code>Authorization: Bearer …</code> straight through. Configure the gateway to forward
+        that header untouched rather than running a login flow on their behalf, and set
+        <code>spring.cloud.gateway.default-filters: - RemoveRequestHeader=Cookie</code> on those
+        routes so a browser session never leaks into an API call.
+      </p>
+    </div>
+
+    <div class="part">
+      <h3>4. Service-to-service: client credentials, not shared secrets</h3>
+      <p>
+        Background jobs, relays and internal calls have no user. Give each caller its own identity in
+        the provider and let it fetch a short-lived token with the <b>client-credentials</b> grant.
+        Spring caches and refreshes that token for you, so the code just makes the call.
+      </p>
+
+      <div class="code"><div class="file">claims-service/src/main/resources/application.yml</div><pre>spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          claims-to-billing:
+            client-id: claims-service
+            client-secret: ${CLAIMS_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+            scope: billing.invoice.write
+        provider:
+          keycloak:
+            issuer-uri: https://auth.acme.example/realms/insurance</pre></div>
+
+      <div class="code"><div class="file">claims-service/.../client/BillingClient.java</div><pre>@Bean
+WebClient billing(OAuth2AuthorizedClientManager authorizedClients) {
+  var oauth = new ServletOAuth2AuthorizedClientExchangeFilterFunction(authorizedClients);
+  oauth.setDefaultClientRegistrationId("claims-to-billing");   <span class="c">// fetches + refreshes the token</span>
+  return WebClient.builder().apply(oauth.oauth2Configuration()).build();
+}
+
+<span class="c">// billing-service, the receiving side</span>
+@PostMapping("/internal/invoices")
+@PreAuthorize("hasAuthority('ROLE_SERVICE') and hasAuthority('SCOPE_billing.invoice.write')")
+InvoiceView create(@RequestBody CreateInvoice body) { ... }</pre></div>
+
+      <p class="note">
+        <b>Runnable in this repo:</b> <code>POST /api/service-token</code> on
+        <code>security-demo/auth-service</code> issues a <code>ROLE_SERVICE</code> token with one
+        scope, and <code>/internal/coverages/{id}/eligibility</code> on the claims service refuses
+        every user token — including an adjuster holding the same role name it would need.
+      </p>
+
+      <p class="note">
+        <b>One bean to check:</b> with no user session to read, a background caller needs an
+        <code>AuthorizedClientServiceOAuth2AuthorizedClientManager</code> (built from a
+        <code>ClientRegistrationRepository</code> and <code>OAuth2AuthorizedClientService</code>) or an
+        <code>OAuth2AuthorizedClientManager</code> bean supplied by Boot. If the injected manager is
+        bound to the request, the first scheduled job fails outside a request context.
+      </p>
+
+      <p class="note">
+        <b>Do not pass the user's token onward by default.</b> A service that reads a policy and then
+        calls billing should act as itself, with the narrow scope it needs — not replay a token that
+        could also delete policies. When the downstream genuinely needs the end user (an audit trail,
+        a “my claims” query), use <b>token exchange</b> (RFC 8693) or the on-behalf-of flow to obtain
+        a token that names both parties, instead of widening the original.
+      </p>
+
+      <p class="note">
+        <b>Alternative for internal-only traffic:</b> mutual TLS or a service mesh identity (SPIFFE)
+        proves the workload without an OAuth round trip. It answers “which service is this”, not
+        “which user”, so most systems still need both — mTLS for transport identity, a token for
+        authorization.
+      </p>
+    </div>
+
+    <div class="part">
+      <h3>Choosing between them</h3>
+      <div class="table-wrap" style="overflow-x:auto;margin-top:16px">
+        <table>
+          <thead>
+            <tr><th>Approach</th><th>Decision made by</th><th>Spring piece</th><th>Use it for</th><th>Fails when</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Resource server per service</td><td>The owning service, from JWT claims</td><td><code>oauth2-resource-server</code></td><td>Every request, user or machine</td><td>No audience check; one shared client secret; long-lived tokens</td></tr>
+            <tr><td>Method security</td><td>The method, with roles, scopes and arguments</td><td><code>@EnableMethodSecurity</code>, <code>@PreAuthorize</code></td><td>Endpoint→role matrices, per-record rules</td><td>Self-invocation bypasses the proxy; role explosion replaces real policy</td></tr>
+            <tr><td>Gateway offloading</td><td>The edge, once per session</td><td><code>oauth2Login</code> + <code>TokenRelay</code></td><td>Browser login, CORS, token refresh</td><td>Services trust the network; synthesized identity headers</td></tr>
+            <tr><td>Client credentials</td><td>The calling service, before the call</td><td><code>OAuth2AuthorizedClientManager</code></td><td>Jobs, relays, internal APIs</td><td>Static API keys in config; over-broad scopes; no rotation</td></tr>
+            <tr><td>Token exchange / OBO</td><td>Each hop, deliberately</td><td>RFC 8693 grant, Spring Authorization Server</td><td>User context must survive a hop</td><td>Used everywhere “just in case” — every hop becomes a new failure mode</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>Test the rules, not just the happy path</h4>
+      <div class="code"><div class="file">claims-service/src/test/.../CoverageControllerSecurityTest.java</div><pre>@WebMvcTest(CoverageController.class)
+class CoverageControllerSecurityTest {
+
+  @Autowired MockMvc mvc;
+
+  @Test
+  void anonymousIsRejected() throws Exception {
+    mvc.perform(get("/api/coverages/{id}", UUID.randomUUID()))
+       .andExpect(status().isUnauthorized());          <span class="c">// 401, not 500 or 200</span>
+  }
+
+  @Test
+  void viewerCannotApprove() throws Exception {
+    mvc.perform(post("/api/coverages/{id}/approve", UUID.randomUUID())
+           .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLAIMS_VIEWER"))))
+       .andExpect(status().isForbidden());              <span class="c">// 403: authenticated, not allowed</span>
+  }
+
+  <span class="c">// with @WithMockUser(roles = "CLAIMS_ADJUSTER") the converter is bypassed;</span>
+  <span class="c">// use jwt() when the claim→authority mapping itself is what you are testing</span>
+}</pre></div>
+
+      <p class="note">
+        <b>Cover the negative cases in CI:</b> no token, wrong audience, expired token, right role but
+        wrong record. Those four catch almost every real regression, and they are cheap
+        <code>@WebMvcTest</code> slices rather than full end-to-end runs. Also lock down actuator:
+        <code>management.endpoints.web.exposure.include=health,info</code>, because an open
+        <code>/actuator/env</code> undoes every role you just configured.
+      </p>
+
+      <p class="note">
+        <b>Where to look next:</b> the catalogue entries <a href="#f1">F1 · Access Token
+        Propagation</a> and <a href="#f2">F2 · Gateway Offloading</a> cover the cross-cutting shape.
+        Two runnable projects implement what this section describes:
+        <a href="../security-demo/README.md"><code>security-demo</code></a> for the two-service
+        case (issuer, resource server, roles, scopes, per-record rules, client credentials) and
+        <a href="../spring-modulith-demo/README.md"><code>spring-modulith-demo</code></a> for the
+        same roles checked with <code>@PreAuthorize</code> inside one deployable. Compare the two
+        controllers: the annotations are identical, only the failure modes differ.
+      </p>
+    </div>
+  </div>
+</section>
+
 <!-- ================= PICKER + QUIZ ================= -->
 <section id="practice">
   <div class="wrap">
@@ -1053,6 +1774,7 @@
         <option value="deploy">A new version might break production</option>
         <option value="observability">We cannot tell why a request is slow</option>
         <option value="identity">We need identity and trust across hops</option>
+        <option value="roles">Roles must limit who can call what</option>
         <option value="contract">We keep breaking our clients</option>
       </select>
     </div>
@@ -1658,6 +2380,7 @@
     deploy: { title: 'Release gradually, roll back instantly', ids: ['e2', 'e3', 'e4'], why: 'Blue-green switches environments, canary ramps real traffic against metrics, and a feature toggle separates deploy from release.' },
     observability: { title: 'Follow one request across every hop', ids: ['f3', 'f1'], why: 'Propagate a trace context, record spans per service and stitch them in an OTel backend. Async paths need the context passed explicitly.' },
     identity: { title: 'Authenticate once, propagate narrowly', ids: ['f1', 'f2'], why: 'Validate at the edge, then forward a scoped token or exchange it; never trust an unverified header, and revalidate downstream.' },
+    roles: { title: 'Authorize in the service that owns the data', ids: ['f1', 'f2'], more: { href: '#security', label: 'Four Spring Boot approaches' }, why: 'One issuer mints the token, every service validates signature and audience and applies method-level rules; the gateway owns only the login, not the decision.' },
     contract: { title: 'Test the contract, version the break', ids: ['f5', 'f4'], why: 'Consumers declare expectations and providers verify them in CI. Prefer additive changes; version only for real breaks.' }
   };
 
@@ -1673,6 +2396,9 @@
     var links = plan.ids.map(function (id) {
       return '<a href="#' + id + '">' + id.toUpperCase() + ' · ' + (titles[id] || id) + '</a>';
     }).join('');
+    if (plan.more) {
+      links += '<a href="' + plan.more.href + '">' + plan.more.label + '</a>';
+    }
     out.innerHTML = '<div class="pick-card"><h3>' + plan.title + '</h3><p>' + plan.why +
       '</p><div class="pick-links">' + links + '</div></div>';
   }

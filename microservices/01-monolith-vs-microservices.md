@@ -86,6 +86,15 @@ void modulesRespectBoundaries() {
 
 This is the recommended **stepping stone**: it gives you most of the modularity benefit now, and every module is already a candidate service if you ever need one.
 
+**Pros:** one deployable, one database and one ACID transaction; boundary refactors are IDE renames; low operational and debugging cost; boundaries are verified in CI rather than in review.
+
+**Cons:** one release train and one blast radius; you scale the whole application; one migration history and (normally) one JVM stack; and the rules are only as strict as the declared `allowedDependencies`.
+
+For the code walkthrough, a three-way comparison table and the full pros/cons, see the
+[Spring Modulith section of the visual atlas](04-visual-pattern-atlas.html#modulith). A
+runnable version of this section — three modules, domain events and a boundary test that
+runs in CI — is in [`spring-modulith-demo`](../spring-modulith-demo/README.md).
+
 ### 2.3 Distributed monolith (the anti-pattern)
 
 Many services, but they must be **deployed together**, share a database, or call each other synchronously in long chains. You get all the operational cost of microservices and none of the independence. Symptoms:

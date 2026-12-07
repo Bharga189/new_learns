@@ -10,7 +10,9 @@ deliberately left out.
 | Stack | Java 21, Spring Boot 3.5.16, PostgreSQL, Flyway, Spring Kafka, Resilience4j |
 | Learning material | `microservices/` — 3 Markdown guides (~72 KB) + an animated HTML pattern atlas |
 | Runnable sample | `saga-outbox-demo/` — 3 services, 4 Maven modules, 64 Java files |
-| Verification | `./mvnw test` → **10 tests, 0 failures**, no Docker required; CI runs the same on every change to the sample |
+| Runnable modulith | `spring-modulith-demo/` — 1 app, 3 modules, boundary test and role checks enforced in CI |
+| Runnable security | `security-demo/` — JWT issuer + resource server, roles/scopes/record rules, `@PreAuthorize` in both apps |
+| Verification | `./mvnw test` → **10 tests** in the saga sample, **10** in the modulith sample and **21** in the security sample, 0 failures, no Docker required; CI runs all three on every change |
 | Last verified commit | `9bdd357e` |
 
 ---
@@ -28,7 +30,9 @@ Two deliverables that are meant to be read together:
 
 The demo deliberately implements patterns **C2 (Saga), C3 (Transactional Outbox) and
 C4 (Idempotent Consumer)** from the pattern catalogue, plus D1/D2/D3 (timeout, retry,
-circuit breaker) in the synchronous calls.
+circuit breaker) in the synchronous calls. `spring-modulith-demo/` is the other side of the
+trade-off: the same domain as one deployable whose module boundaries fail the build when
+they are crossed.
 
 ---
 
@@ -69,7 +73,13 @@ discovery + load balancing, saga success and compensation, transactional outbox 
 idempotent consumer, circuit-breaker states, CQRS, and retry/backoff through to dead-letter — plus
 all 43 patterns with a description, a real production example and the trade-off each one costs.
 SMIL/CSS animation, no dependencies, respects `prefers-reduced-motion`. An interactive
-problem-to-pattern picker and a six-question self-check run entirely in the page.
+problem-to-pattern picker and a six-question self-check run entirely in the page, and a
+“Spring code” section walks through a Config Server and a Spring Cloud Gateway with the
+annotations, YAML and failure modes explained, a Spring Modulith section compares it
+with microservices and a plain monolith, with code, pros and cons, and a role-based
+security section layers four Spring Boot approaches — per-service resource servers with
+audience validation, method security, gateway token relay and client credentials — with a
+comparison table, the pitfalls (role prefix, audience, confused deputy) and test examples.
 
 Reading order: **01 → 02 → 03**, with **04** open beside you as the visual reference.
 
@@ -121,6 +131,40 @@ create policy → billing: create invoice → claims: open coverage → activate
 - A broker-free HTTP fan-out remains behind `--outbox.transport=http` for local runs
   without Docker.
 
+### The modular monolith (`spring-modulith-demo/`)
+
+The same policy/billing/claims domain as three modules in one Spring Boot app and one H2
+database. `policy` publishes `PolicyActivated` inside its transaction; `billing` (allowed to
+use `policy :: api`) issues an invoice after commit and publishes `InvoiceIssued`; `claims`
+(uses `policy :: api` and `billing :: events`) opens coverage and records the invoice id.
+
+- `ModularityTests` runs `ApplicationModules.of(...).verify()` on every build. Importing a
+  non-exposed type from another module fails with `Violations: Module 'claims' depends on
+  non-exposed type ...` — verified by temporarily breaking the boundary and watching CI's
+  command (`./mvnw verify`) fail.
+- The same test writes C4/PlantUML module docs to `target/spring-modulith-docs/`, uploaded
+  as a CI artifact.
+- Event publications are recorded in `EVENT_PUBLICATION` (JDBC registry), and outstanding
+  publications are replayed on restart — the in-process version of the outbox above.
+- The module APIs are guarded with `@PreAuthorize` (`POLICY_AGENT`, `BILLING_CLERK`,
+  `CLAIMS_ADJUSTER`). Tokens come from `security-demo/auth-service`; `SecurityConfig` sits in
+  the root package because a sub-package would become a fourth module.
+
+### Role-based security (`security-demo/`)
+
+Two Spring Boot services, no Docker and no external IdP: `auth-service` (port 9000) signs
+HS256 JWTs with `roles`, `scope`, a custom `region` claim and `aud`; `claims-service`
+(port 9101) validates signature, expiry, issuer and audience locally and authorizes with
+`@PreAuthorize` in three layers — role, scope, and a record rule in `CoverageAccess`
+(own region, `OPEN` to approve, ≤ 50 000 to settle). `/internal/**` accepts only a
+client-credentials token with `ROLE_SERVICE` and `SCOPE_coverages.read`, so a user token
+cannot reach it.
+
+Verified over real HTTP: anonymous 401; a viewer reads only its own region and gets 403 on
+approve; an EU adjuster gets 403 on a US record and on a 60 000 settlement; the service
+token succeeds; a token minted for `spring-modulith-demo` gets 401 here. 21 tests cover the
+negative cases, including wrong issuer, expired token and a forged signature.
+
 ---
 
 ## 4. What was measured, not assumed
@@ -146,6 +190,22 @@ never started. Every test and demo above ran without it.
 
 With Docker:
 
+Role-based security needs no Docker at all:
+
+```bash
+cd security-demo/auth-service   && ./mvnw spring-boot:run   # :9000, signs tokens
+cd security-demo/claims-service && ./mvnw spring-boot:run   # :9101, checks roles
+export TOKEN=$(curl -s localhost:9000/api/login -H 'Content-Type: application/json' \
+  -d '{"username":"adjuster","password":"adjuster-password"}' \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
+curl -s localhost:9101/api/coverages -H "Authorization: Bearer $TOKEN"
+```
+
+The same issuer mints tokens for `spring-modulith-demo` when the request asks for that
+audience. Full walkthrough: [`security-demo/README.md`](security-demo/README.md).
+
+With Docker (saga sample):
+
 ```bash
 cd saga-outbox-demo
 docker compose up -d postgres kafka
@@ -170,7 +230,9 @@ These are teaching choices, not oversights — each is a natural next exercise:
 
 - One PostgreSQL role owns all three databases; production would use one role per
   service with no cross-database grants.
-- No authentication between services; `/internal/**` and `/admin/**` are trusted.
+- The **saga sample** has no authentication between services; its `/internal/**` and
+  `/admin/**` remain trusted. The security and modulith samples do enforce JWTs, but with a
+  shared HS256 secret instead of an asymmetric key set served over JWKS.
 - Dead letters are inspectable but replay is a manual SQL `UPDATE` — no replay
   endpoint, no alerting.
 - Kafka is a single node; no replication, failover or schema registry is demonstrated.
@@ -198,6 +260,18 @@ saga-outbox-demo/
   claims-service/                   coverage writes + Kafka consumer + dedup
   docker-compose.yml                Postgres 17 + Kafka 3.9.1 (KRaft)
   README.md                         run instructions, measured results, test matrix
+spring-modulith-demo/               modular monolith: policy/billing/claims modules
+  src/main/java/.../policy          publishes PolicyActivated
+  src/main/java/.../billing         invoice module, consumes policy :: api
+  src/main/java/.../claims          coverage module, consumes policy :: api + billing :: events
+  src/main/java/.../SecurityConfig  JWT validation + @PreAuthorize (root package, not a module)
+  src/test/java/.../ModularityTests boundary + documentation, fails the build on violations
+  src/test/java/.../ApiSecurityTests role matrix: 401, 403, 200 per module
+  README.md                         run instructions, flow, security, test matrix
+security-demo/                      roles across two services
+  auth-service/                     signs JWTs: user login + client credentials
+  claims-service/                   resource server: roles, scopes, per-record rules
+  README.md                         run instructions, walkthrough, test matrix
 BRIEFING.md                         this file
 ```
 

@@ -1,0 +1,25 @@
+server:
+  port: 9101
+
+spring:
+  application:
+    name: claims-service
+
+app:
+  security:
+    issuer: ${AUTH_ISSUER:https://auth.acme.example/realms/insurance}
+    audience: claims-service
+    # DEMO ONLY: the same HS256 secret the issuer signs with. Production uses JWKS so this
+    # service only holds public key material. Override with CLAIMS_TOKEN_SECRET.
+    secret: ${CLAIMS_TOKEN_SECRET:dev-only-change-me-0123456789abcdef0123456789abcdef}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.acme.security: INFO
+    org.springframework.security: INFO

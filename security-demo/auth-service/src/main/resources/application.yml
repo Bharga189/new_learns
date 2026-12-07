@@ -1,0 +1,23 @@
+server:
+  port: 9000
+
+spring:
+  application:
+    name: auth-service
+  jackson:
+    default-property-inclusion: non_null
+
+auth:
+  token:
+    issuer: ${AUTH_ISSUER:https://auth.acme.example/realms/insurance}
+    # DEMO ONLY: a shared HS256 secret, long enough for the algorithm. Production uses
+    # asymmetric keys so a resource server cannot forge tokens. Override with AUTH_TOKEN_SECRET.
+    secret: ${AUTH_TOKEN_SECRET:dev-only-change-me-0123456789abcdef0123456789abcdef}
+    ttl-seconds: 3600
+    audiences:
+      - claims-service
+      - spring-modulith-demo
+
+logging:
+  level:
+    com.acme.security: INFO
