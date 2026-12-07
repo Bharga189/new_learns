@@ -6,12 +6,12 @@ deliberately left out.
 
 | Item | Value |
 |---|---|
-| Branch | `microsercices-deep-drive` (7 commits, pushed to origin) |
+| Branch | `microsercices-deep-drive` (8 commits, pushed to origin) |
 | Stack | Java 21, Spring Boot 3.5.16, PostgreSQL, Flyway, Spring Kafka, Resilience4j |
 | Learning material | `microservices/` — 3 Markdown guides (~72 KB) + an animated HTML pattern atlas |
 | Runnable sample | `saga-outbox-demo/` — 3 services, 4 Maven modules, 64 Java files |
 | Verification | `./mvnw test` → **10 tests, 0 failures**, no Docker required; CI runs the same on every change to the sample |
-| Last verified commit | `9a85cec4` |
+| Last verified commit | `9bdd357e` |
 
 ---
 
@@ -202,7 +202,8 @@ BRIEFING.md                         this file
 ```
 
 Commits: `158213f9` guides · `f232bf9f` saga/outbox sample · `65cbe1ea` PostgreSQL +
-Flyway + `SKIP LOCKED` · `53c595e6` backoff/DLQ + Kafka · `9a85cec4` CI workflow.
+Flyway + `SKIP LOCKED` · `53c595e6` backoff/DLQ + Kafka · `9a85cec4` CI workflow ·
+`9bdd357e` animated atlas with picker and self-check.
 
 ---
 
