@@ -18,8 +18,11 @@ Left unverified (see `SOURCES.md` § Could not verify and `BRIEF.md` § Open que
   found; presented as analysis only).
 - Exact GA day of Spring Boot 4.0 across community sources.
 
-Review status: `REVIEW.md` generated but **not signed off**. The P1 list is the human half of
-the pipeline and remains open; see that file for the outstanding claims.
+Review status: `REVIEW.md` signed off 2026-12-08 by the AI agent that produced the course, at the
+repository owner's request — this is **not** an independent human review. All P1 items are closed:
+two overbroad claims were corrected, two uncited paragraphs gained the sources they already had,
+and the remainder were non-claims (an analogy, advice, document conventions) or the community-
+sourced 3.5 support window, re-checked against endoflife.date.
 
 ## Layout
 

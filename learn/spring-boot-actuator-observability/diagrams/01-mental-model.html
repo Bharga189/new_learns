@@ -44,10 +44,10 @@ p{margin:.5em 0}
 <svg viewBox="0 0 780 250" role="img" aria-labelledby="t d">
 <title id="t">01 · One measurement, two signals</title>
 <desc id="d">Three boxes left to right: a business method calls an observation. From the observation, two arrows leave: up to a MeterRegistry that becomes a Prometheus scrape or OTLP push, and down to a tracer bridge that produces a span exported over OTLP.</desc>
-<g class="node actor"><rect x="10" y="95" width="150" height="58" rx="10"/><text class="label" x="26" y="125">Business method</text><text class="sub" x="26" y="139">one call site</text></g>
-<g class="node actor pulse"><rect x="200" y="95" width="160" height="58" rx="10"/><text class="label" x="216" y="125">Observation</text><text class="sub" x="216" y="139">registry.observe()</text></g>
-<g class="node emit d2"><rect x="420" y="20" width="340" height="62" rx="10"/><text class="label" x="436" y="50">MeterRegistry → metric</text><text class="sub" x="436" y="68">Prometheus scrape / OTLP push</text></g>
-<g class="node emit d3"><rect x="420" y="165" width="340" height="62" rx="10"/><text class="label" x="436" y="195">Tracer bridge → span</text><text class="sub" x="436" y="213">OTLP export</text></g>
+<g class="node actor"><rect x="10" y="95" width="150" height="58" rx="10"/><text class="label" x="26" y="120.0">Business method</text><text class="sub" x="26" y="133.0">one call site</text></g>
+<g class="node actor pulse"><rect x="200" y="95" width="160" height="58" rx="10"/><text class="label" x="216" y="120.0">Observation</text><text class="sub" x="216" y="133.0">registry.observe()</text></g>
+<g class="node emit d2"><rect x="420" y="20" width="340" height="62" rx="10"/><text class="label" x="436" y="47.0">MeterRegistry → metric</text><text class="sub" x="436" y="60.0">Prometheus scrape / OTLP push</text></g>
+<g class="node emit d3"><rect x="420" y="165" width="340" height="62" rx="10"/><text class="label" x="436" y="192.0">Tracer bridge → span</text><text class="sub" x="436" y="205.0">OTLP export</text></g>
 <path class="edge flow" d="M160 124 H198"/>
 <path class="edge flow" d="M360 112 C390 100 395 70 418 55"/>
 <path class="edge flow" d="M360 138 C390 150 395 190 418 196"/>

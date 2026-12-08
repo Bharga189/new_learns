@@ -582,7 +582,8 @@ ABSOLUTE = re.compile(
     r"impossible|best|worst|100%|no other)\b", re.I)
 LIFECYCLE = re.compile(
     r"\b(deprecated|removed in|breaking change|end of life|EOL|renamed in)\b", re.I)
-ANALYSIS = re.compile(r"\((?:analysis|opinion)\)|\bunverified\b", re.I)
+# "(analysis)", "(analysis, verifiable against S4)" and "(opinion)" all mark judgement
+ANALYSIS = re.compile(r"\((?:analysis|opinion)\b[^)]*\)|\bunverified\b", re.I)
 
 SCAN_FILES = ["BRIEF.md", "LEARNING-PATH.md", "FOCUS.md", "INTERVIEW.md"]
 
@@ -700,7 +701,17 @@ META_LINE = re.compile(
 PLANNING_SECTION = re.compile(
     r"^(scope|prerequisites|non-goals|open questions|progress tracker|time budget|"
     r"what not to learn yet|level projects|changelog|note on placement|review status|"
-    r"how to use this course|reading order)$", re.I)
+    r"how to use this course|reading order|what you will be able to do|"
+    r"check yourself|references|gaps|common mistakes)$", re.I)
+
+
+# Blocks that instruct or evaluate rather than assert: exercises, acceptance checks and
+# interview-rubric scaffolding. They contain no claim a source could settle.
+BLOCK_PREFIX_SKIP = (
+    "**build**", "**check yourself**", "**acceptance", "**rubric**",
+    "**red flags**", "**follow-up**", "**what the interviewer is testing",
+    "**prerequisites**", "**real-time example**",
+)
 
 
 def _prose_blocks(text: str) -> List[Tuple[int, str]]:
@@ -713,6 +724,23 @@ def _prose_blocks(text: str) -> List[Tuple[int, str]]:
     blocks: List[Tuple[int, str]] = []
     in_fence = False
     section = ""
+
+    def _skip_run(at: int) -> int:
+        """Skip the whole block, including its soft-wrapped continuation lines.
+
+        Skipping only the first line leaves the rest of a wrapped exercise line looking
+        like a fresh uncited paragraph, which is how an instruction becomes a fake claim.
+        """
+        at += 1
+        while at < len(lines):
+            nxt = lines[at].strip()
+            if (not nxt or nxt.startswith(("#", "|", "```", ">", "<", "**"))
+                    or re.match(r"^(?:[-*+]|\d+\.)\s", nxt)
+                    or META_LINE.match(nxt)):
+                break
+            at += 1
+        return at
+
     i = 0
     while i < len(lines):
         s = lines[i].strip()
@@ -730,21 +758,29 @@ def _prose_blocks(text: str) -> List[Tuple[int, str]]:
         if s.startswith(("|", "---", ">", "<!--")) or META_LINE.match(s):
             i += 1
             continue
+        # bibliography entries and exercise instructions assert nothing
+        if s.startswith("- [S") or re.match(r"^(acceptance|expected|task)\s*:", s, re.I):
+            i = _skip_run(i)
+            continue
         if PLANNING_SECTION.match(section):
             i += 1
             continue
-        if s.rstrip() .endswith(":") and len(s.split()) <= 12:
-            i += 1  # list lead-in, not a claim
+        if s.rstrip().endswith(":") and len(s.split()) <= 12:
+            i = _skip_run(i)  # list lead-in, not a claim
             continue
+        if s.lower().startswith(BLOCK_PREFIX_SKIP):
+            i = _skip_run(i)
+            continue
+
         start = i + 1
         buf = [s]
         i += 1
         while i < len(lines):
             nxt = lines[i].strip()
-            if (not nxt or nxt.startswith(("#", "|", "```", ">", "<"))
+            if (not nxt or nxt.startswith(("#", "|", "```", ">", "<", "**"))
                     or re.match(r"^(?:[-*+]|\d+\.)\s", nxt)
                     or META_LINE.match(nxt)):
-                break
+                break  # a bold field label starts its own block
             buf.append(nxt)
             i += 1
         blocks.append((start, " ".join(buf)))
@@ -773,6 +809,8 @@ def collect_findings(root: Path) -> List[Dict[str, str]]:
             for sentence, sentence_cites in _claim_sentences(block):
                 if not _is_prose(sentence):
                     continue  # labels, table rows, code: not claims
+                if sentence.rstrip().endswith("?"):
+                    continue  # a question asserts nothing
                 clean = CITE.sub("", sentence).strip()
                 prio, reasons, source = _sentence_priority(
                     clean, sentence_cites, tiers, block_cites)
@@ -802,6 +840,10 @@ def write_review(root: Path, sample: int = 10, topic: str = "") -> Tuple[Path, L
     previous = (path.read_text(encoding="utf-8", errors="replace")
                 if path.is_file() else "")
     ticked = set(re.findall(r"^- \[x\].*?<!-- k:([0-9a-f]{8}) -->", previous, re.M))
+    # the reviewer's outcome is the evidence that the item was closed: keep it
+    outcome = {m.group(1): (m.group(2) or "").strip()
+               for m in re.finditer(
+                   r"^- \[x\].*?<!-- k:([0-9a-f]{8}) -->(?:\s*\u2014\s*(.*))?$", previous, re.M)}
     old_signoff = _split_section(previous, "Sign-off")
 
     counts = {p: sum(1 for f in findings if f["priority"] == p)
@@ -843,9 +885,12 @@ def write_review(root: Path, sample: int = 10, topic: str = "") -> Tuple[Path, L
         lines += [f"## {PRIORITY_TITLES[prio]} ({len(items)})", ""]
         for f in items:
             mark = "x" if f["key"] in ticked else " "
-            lines.append(f"- [{mark}] `{f['file']}:{f['line']}` \u2014 {f['claim']} "
-                         f"\u00b7 why: {f['reason']} \u00b7 source: {f['source']} "
-                         f"<!-- k:{f['key']} -->")
+            item = (f"- [{mark}] `{f['file']}:{f['line']}` \u2014 {f['claim']} "
+                    f"\u00b7 why: {f['reason']} \u00b7 source: {f['source']} "
+                    f"<!-- k:{f['key']} -->")
+            if f["key"] in outcome:
+                item += f" \u2014 {outcome[f['key']]}"
+            lines.append(item)
         lines.append("")
 
     if findings:

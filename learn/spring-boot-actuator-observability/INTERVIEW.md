@@ -86,9 +86,12 @@ configuration separately [S13]. So an upgrade is a property diff, not a class re
 ### Q8. Does Spring Boot export OpenTelemetry metrics and logs for you?
 
 **What the interviewer is testing** — careful reading of a surprising limit.
-**Model answer** — No. Spring Boot does not auto-export OTel metrics or logs, and auto-configures
-OTel trace export only together with Micrometer Tracing [S2]. Metrics go through Micrometer's
-`OtlpMeterRegistry`, not `SdkMeterProvider` [S2]. Logs need an appender installed by you [S5].
+**Model answer** — Not in the OTel-native sense. Meters recorded through the OTel API or an
+`SdkMeterProvider` are never bridged: metrics leave through Micrometer's `OtlpMeterRegistry`,
+which exists only when `micrometer-registry-otlp` (or `spring-boot-starter-opentelemetry`) is on
+the classpath, and it exports to a consumer on your local machine by default [S2][S3]. OTel trace
+export is auto-configured only together with Micrometer Tracing [S2]. Logs need an appender you
+install [S5].
 **Follow-up** — So what does the OTel starter contain?
 **Red flags** — "Yes, that's what the starter is for."
 **Rubric** — Weak: yes. Solid: metrics are Micrometer. Strong: names all three signals and the
@@ -199,7 +202,7 @@ operational cost.
 **What the interviewer is testing** — knowing the three paths and their maintenance profiles.
 **Model answer** — The agent is zero-code but couples to library versions and complicates native
 images and AOT caches [S5]. The OTel community starter is stable but pulls alpha-suffixed
-dependencies and needs the OTel BOM on Spring Boot 3.5+ [S14]. Spring's
+dependencies [S5] and needs the OTel BOM on Spring Boot 3.5+ [S14]. Spring's
 `spring-boot-starter-opentelemetry` (4.0+) is the Spring-supported path and includes the OTLP
 registry and the tracing bridge [S5].
 **Follow-up** — What would force you to the agent anyway?

@@ -60,7 +60,7 @@ to a consumer on the local machine by default [S3]. The instrumentation did not 
 
 ## Focus points
 
-- The three layers are independent: instrumentation (Micrometer/Observation), registry, export.
+- The three layers are independent: instrumentation (Micrometer/Observation), registry, export [S2][S3].
 - One observation yields a metric and a span [S9].
 - What a fresh app exposes is one endpoint: `health` [S1].
 

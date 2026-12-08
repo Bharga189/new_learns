@@ -45,10 +45,10 @@ p{margin:.5em 0}
 <title id="t">04 · Choosing an export path</title>
 <desc id="d">A question box splits into OTLP push and Prometheus pull, each with a follow-up: OTel Java agent if the build cannot change, Brave with Zipkin if the backend is already Zipkin.</desc>
 <g class="node actor"><rect x="250" y="8" width="280" height="54" rx="10"/><text class="label" x="266" y="40.0">Need metrics + traces in one pipeline?</text></g>
-<g class="node emit d2"><rect x="20" y="96" width="300" height="56" rx="10"/><text class="label" x="36" y="126">Yes → OTLP push</text><text class="sub" x="36" y="138">spring-boot-starter-opentelemetry</text></g>
-<g class="node emit d3"><rect x="460" y="96" width="300" height="56" rx="10"/><text class="label" x="476" y="126">No → Prometheus pull</text><text class="sub" x="476" y="138">expose /actuator/prometheus</text></g>
-<g class="node  d4"><rect x="20" y="184" width="300" height="52" rx="10"/><text class="label" x="36" y="214">Cannot change the build?</text><text class="sub" x="36" y="222">OpenTelemetry Java agent</text></g>
-<g class="node  d4"><rect x="460" y="184" width="300" height="52" rx="10"/><text class="label" x="476" y="214">Already on Zipkin?</text><text class="sub" x="476" y="222">Brave + Zipkin starter</text></g>
+<g class="node emit d2"><rect x="20" y="96" width="300" height="56" rx="10"/><text class="label" x="36" y="120.0">Yes → OTLP push</text><text class="sub" x="36" y="133.0">spring-boot-starter-opentelemetry</text></g>
+<g class="node emit d3"><rect x="460" y="96" width="300" height="56" rx="10"/><text class="label" x="476" y="120.0">No → Prometheus pull</text><text class="sub" x="476" y="133.0">expose /actuator/prometheus</text></g>
+<g class="node  d4"><rect x="20" y="184" width="300" height="52" rx="10"/><text class="label" x="36" y="206.0">Cannot change the build?</text><text class="sub" x="36" y="219.0">OpenTelemetry Java agent</text></g>
+<g class="node  d4"><rect x="460" y="184" width="300" height="52" rx="10"/><text class="label" x="476" y="206.0">Already on Zipkin?</text><text class="sub" x="476" y="219.0">Brave + Zipkin starter</text></g>
 <path class="edge flow" d="M330 62 C300 78 240 84 180 94"/>
 <path class="edge flow" d="M450 62 C480 78 540 84 600 94"/>
 <path class="edge" d="M120 152 V182"/>

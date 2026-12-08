@@ -45,10 +45,10 @@ p{margin:.5em 0}
 <title id="t">02 · What one HTTP request produces</title>
 <desc id="d">Five boxes: HTTP request, observation filter, controller, meter registry, span exporter. The request flows through the filter to the controller; the observation emits a timer to the registry and a span to the exporter.</desc>
 <g class="node actor"><rect x="6" y="80" width="128" height="56" rx="10"/><text class="label" x="22" y="113.0">HTTP request</text></g>
-<g class="node actor pulse"><rect x="166" y="70" width="168" height="76" rx="10"/><text class="label" x="182" y="100">Observation</text><text class="sub" x="182" y="132">auto-configured filter</text></g>
+<g class="node actor pulse"><rect x="166" y="70" width="168" height="76" rx="10"/><text class="label" x="182" y="104.0">Observation</text><text class="sub" x="182" y="117.0">auto-configured filter</text></g>
 <g class="node "><rect x="366" y="80" width="150" height="56" rx="10"/><text class="label" x="382" y="113.0">Controller</text></g>
-<g class="node emit d2"><rect x="556" y="18" width="216" height="58" rx="10"/><text class="label" x="572" y="48">MeterRegistry</text><text class="sub" x="572" y="62">timer / counter</text></g>
-<g class="node emit d3"><rect x="556" y="152" width="216" height="58" rx="10"/><text class="label" x="572" y="182">Span exporter</text><text class="sub" x="572" y="196">OTLP / Zipkin</text></g>
+<g class="node emit d2"><rect x="556" y="18" width="216" height="58" rx="10"/><text class="label" x="572" y="43.0">MeterRegistry</text><text class="sub" x="572" y="56.0">timer / counter</text></g>
+<g class="node emit d3"><rect x="556" y="152" width="216" height="58" rx="10"/><text class="label" x="572" y="177.0">Span exporter</text><text class="sub" x="572" y="190.0">OTLP / Zipkin</text></g>
 <path class="edge flow" d="M134 108 H164"/>
 <path class="edge flow" d="M334 108 H364"/>
 <path class="edge flow" d="M516 100 C536 92 540 55 554 47"/>

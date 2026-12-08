@@ -91,8 +91,8 @@ distinction that matters in security reviews (analysis).
   Micrometer API in, OTLP out, including `micrometer-registry-otlp` and the OTel tracing
   bridge [S5][S4].
 - **OTel community starter**: instruments some technologies itself; stable as a project but
-  pulls alpha-suffixed dependencies, and on Spring Boot 3.5+ it needs the OTel BOM imported
-  [S14].
+  pulls alpha-suffixed dependencies [S5], and on Spring Boot 3.5+ it needs the OTel BOM
+  imported [S14].
 - **OTel Java agent**: zero code change, bytecode instrumentation, but it must match library
   versions and complicates native images and AOT caches [S5].
 - **Brave + Zipkin**: `spring-boot-starter-zipkin` remains a supported first-class path
@@ -120,8 +120,9 @@ Strengths:
 
 Limits (each either sourced or marked analysis):
 
-- Spring Boot does **not** auto-export OpenTelemetry metrics or logs, and only auto-configures
-  trace export in combination with Micrometer Tracing [S2].
+- Nothing leaves the process until a registry and an exporter are on the classpath; OTel-native
+  meters are never bridged, and no log appender is installed for you [S2][S3]. Trace export is
+  auto-configured only in combination with Micrometer Tracing [S2].
 - Metrics are not collected through OTel's `SdkMeterProvider`; Micrometer is the metrics
   stack, and `MeterProvider` metrics from dependencies are not exported by Spring Boot [S2].
 - Logs over OTLP need an appender installed by you; the SDK alone sends nothing [S5].
