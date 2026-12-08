@@ -4,8 +4,7 @@ name: Deploy course site
 # The site is a build artifact: it is generated here, never committed.
 on:
   push:
-    # add the default branch once the course is merged into it
-    branches: [agentc-deep-drive]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
