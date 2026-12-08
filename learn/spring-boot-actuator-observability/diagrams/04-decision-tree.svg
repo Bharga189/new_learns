@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- generated from 04-decision-tree.html by build_course_site.py - edit that page, then rebuild -->
+<svg viewBox="0 0 780 250" role="img" aria-labelledby="t d" xmlns="http://www.w3.org/2000/svg">
+<style>
+:root{--ink:#0f172a;--muted:#5b6779;--accent:#2563eb;--accent2:#0f766e;--line:#cbd5e1;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:26px auto;padding:0 20px 28px}
+h1{font-size:1.2rem;margin:0 0 2px}
+h2{font-size:.95rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+ margin:22px 0 8px}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+svg{width:100%;height:auto;display:block}
+.node rect{fill:#fff;stroke:var(--line);stroke-width:1.6;rx:10}
+.node.actor rect{stroke:var(--accent);stroke-width:2}
+.node.emit rect{stroke:var(--accent2);stroke-width:2}
+.label{font:13.5px system-ui,sans-serif;fill:var(--ink)}
+.sub{font:11.5px system-ui,sans-serif;fill:var(--muted)}
+.edge{stroke:var(--line);stroke-width:1.8;fill:none}
+.edge.flow{stroke:var(--accent);stroke-dasharray:6 6}
+ol,ul{margin:.3em 0;padding-left:1.3em}
+li{margin:.25em 0}
+p{margin:.5em 0}
+@media (prefers-reduced-motion: no-preference){
+ .pulse{animation:pulse 2.6s ease-in-out infinite}
+ .flow{animation:dash 1.9s linear infinite}
+ .pulse.d2{animation-delay:.5s}
+ .pulse.d3{animation-delay:1s}
+ .pulse.d4{animation-delay:1.5s}
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes dash{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion: no-preference){.pulse,.flow{animation:none}}
+</style>
+<title id="t">04 · Choosing an export path</title>
+<desc id="d">A question box splits into OTLP push and Prometheus pull, each with a follow-up: OTel Java agent if the build cannot change, Brave with Zipkin if the backend is already Zipkin.</desc>
+<g class="node actor"><rect x="250" y="8" width="280" height="54" rx="10"/><text class="label" x="266" y="40.0">Need metrics + traces in one pipeline?</text></g>
+<g class="node emit d2"><rect x="20" y="96" width="300" height="56" rx="10"/><text class="label" x="36" y="120.0">Yes → OTLP push</text><text class="sub" x="36" y="133.0">spring-boot-starter-opentelemetry</text></g>
+<g class="node emit d3"><rect x="460" y="96" width="300" height="56" rx="10"/><text class="label" x="476" y="120.0">No → Prometheus pull</text><text class="sub" x="476" y="133.0">expose /actuator/prometheus</text></g>
+<g class="node  d4"><rect x="20" y="184" width="300" height="52" rx="10"/><text class="label" x="36" y="206.0">Cannot change the build?</text><text class="sub" x="36" y="219.0">OpenTelemetry Java agent</text></g>
+<g class="node  d4"><rect x="460" y="184" width="300" height="52" rx="10"/><text class="label" x="476" y="206.0">Already on Zipkin?</text><text class="sub" x="476" y="219.0">Brave + Zipkin starter</text></g>
+<path class="edge flow" d="M330 62 C300 78 240 84 180 94"/>
+<path class="edge flow" d="M450 62 C480 78 540 84 600 94"/>
+<path class="edge" d="M120 152 V182"/>
+<path class="edge" d="M660 152 V182"/>
+<text class="label" x="128" y="174" fill="#5b6779">or</text>
+<text class="label" x="668" y="174" fill="#5b6779">and</text>
+</svg>

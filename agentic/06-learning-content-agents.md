@@ -518,9 +518,22 @@ What it does with the folder you already generated:
 | `docs/*.md` | one page per module, nav entries, anchor links per heading |
 | `LEARNING-PATH.md` | module cards + the full path page + per-module progress checkboxes |
 | `diagrams/*.html` | embedded live via `<iframe sandbox srcdoc>` — animation, reduced-motion fallback and accessibility text come along |
-| `SOURCES.md` | a Sources page; every `[S#]` in the text becomes a chip linking to it |
 | `FOCUS.md`, `INTERVIEW.md`, `glossary.md` | their own pages |
 | `BRIEF.md`, `REVIEW.md`, `CHANGELOG.md` | reference pages (brief, the G4 checklist, what was built) |
+| `SOURCES.md` | a Sources page; every `[S#]` in the text becomes a chip linking to it |
+
+The same run writes the repo's own entry points, because a folder of `.html` diagrams and
+Markdown is not readable in a Git host's file browser:
+
+| Written to the course folder | Why |
+|---|---|
+| `diagrams/*.svg` | a Git host renders SVG images but shows `.html` as source and does not render the Mermaid in `.mmd`; the export is the drawing alone, styles inlined, animation off |
+| `diagrams/README.md` | a gallery of those previews with their captions, linking the animated page and the `.mmd` |
+| `README.md` | the landing page a Git host shows for the folder: start-here link, folder map, how to view diagrams and `site.html` |
+
+These are generated, never hand-edited: change the diagram page or the module and rebuild. If
+the folder is served by GitHub Pages or any static host, `site.html` is the page to open;
+on a plain repository view, `README.md` and the `.svg` previews are what readers get.
 
 The site adds what a folder of Markdown cannot: instant client-side **search** across every
 page (`/` to focus), hash-based routing that works from `file://`, **progress tracked per

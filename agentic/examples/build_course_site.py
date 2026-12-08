@@ -16,7 +16,10 @@ Rules (same as the pipeline's diagrams):
     <details> toggles, inline code/bold/links, [S#] citation chips);
   * no <script> is ever injected from the source folder (snippets are escaped);
   * diagram pages from diagrams/*.html are inlined as <iframe srcdoc> - animation and
-    the prefers-reduced-motion fallback come along with the page itself.
+    the prefers-reduced-motion fallback come along with the page itself;
+  * the same pass writes the repo's static previews: each diagram page is exported to a
+    standalone diagrams/*.svg (GitHub renders SVG, shows .html as source and does not
+    render .mmd), collected into diagrams/README.md, plus a course-root README.md.
 
 Exit status: 0 built, 1 nothing to build / bad input (prints why).
 """
@@ -885,6 +888,146 @@ def build_project_index(sites: List[Tuple[str, Path, str]], project: str) -> str
 
 
 # --------------------------------------------------------------------------
+# GitHub previews: static SVG exports + Markdown entry points
+# --------------------------------------------------------------------------
+
+RE_SVG = re.compile(r"<svg\b[^>]*>.*?</svg>", re.S | re.I)
+RE_SVG_OPEN = re.compile(r"<svg\b[^>]*>", re.S | re.I)
+RE_STYLE = re.compile(r"<style>(.*?)</style>", re.S | re.I)
+RE_HTML_TITLE = re.compile(r"<title>(.*?)</title>", re.S | re.I)
+RE_FIGCAPTION = re.compile(r"<figcaption>(.*?)</figcaption>", re.S | re.I)
+RE_DESC = re.compile(r"<desc\b[^>]*>(.*?)</desc>", re.S | re.I)
+
+# A preview is a picture: GitHub would otherwise animate it inside prose. The page keeps
+# its animation.
+STATIC_CSS = "@media (prefers-reduced-motion: no-preference){.pulse,.flow{animation:none}}"
+
+
+def diagram_meta(page: str, fallback: str) -> Tuple[str, str]:
+    """(title, one-line description) from a diagram page's head and caption."""
+    t = RE_HTML_TITLE.search(page)
+    title = t.group(1).strip() if t else ""
+    if not title or GENERIC_TITLE.match(title):
+        title = fallback
+    cap = RE_FIGCAPTION.search(page) or RE_DESC.search(page)
+    desc = " ".join(strip_tags(cap.group(1)).split()) if cap else ""
+    return title, desc
+
+
+def export_static_svg(page_path: Path) -> Optional[Path]:
+    """Write page_path with a .svg suffix: the drawing alone, styles inlined, no page shell."""
+    page = read(page_path)
+    svg = RE_SVG.search(page)
+    if not svg:
+        return None
+    markup = svg.group(0)
+    open_tag = RE_SVG_OPEN.match(markup)
+    if open_tag and "xmlns" not in open_tag.group(0):
+        markup = (markup[:open_tag.end() - 1] + ' xmlns="http://www.w3.org/2000/svg">'
+                  + markup[open_tag.end():])
+        open_tag = RE_SVG_OPEN.match(markup)
+    css = "\n".join(m.group(1).strip() for m in RE_STYLE.finditer(page))
+    if css and open_tag:
+        # the page's rules carry the drawing's colours and type; its shell selectors
+        # (body, main, figure) simply match nothing in the standalone document
+        style = "<style>\n" + css + "\n" + STATIC_CSS + "\n</style>"
+        markup = markup[:open_tag.end()] + "\n" + style + markup[open_tag.end():]
+    text = ('<?xml version="1.0" encoding="utf-8"?>\n'
+            f'<!-- generated from {page_path.name} by build_course_site.py - '
+            "edit that page, then rebuild -->\n" + markup + "\n")
+    out = page_path.with_suffix(".svg")
+    if not out.exists() or out.read_text(encoding="utf-8") != text:
+        out.write_text(text, encoding="utf-8")
+    return out
+
+
+def write_diagram_gallery(root: Path) -> int:
+    """Export every diagram page to SVG and index them in diagrams/README.md."""
+    ddir = root / "diagrams"
+    if not ddir.is_dir():
+        return 0
+    entries: List[Dict[str, str]] = []
+    for page in sorted(ddir.glob("*.html")):
+        if page.name == "index.html":
+            continue
+        svg = export_static_svg(page)
+        if svg is None:
+            continue
+        title, desc = diagram_meta(read(page), clean_title(page.stem))
+        entries.append({"title": title, "desc": desc, "page": page.name,
+                        "svg": svg.name, "mmd": page.with_suffix(".mmd").name
+                        if page.with_suffix(".mmd").exists() else ""})
+    if not entries:
+        return 0
+
+    out: List[str] = [
+        "# Diagrams", "",
+        f"{len(entries)} diagrams from the course, as static previews. GitHub renders the "
+        "`.svg` files here; it shows `.html` files as source code and does not render the "
+        "Mermaid in `.mmd` files, which is why the previews exist. Open a `.html` page (or "
+        "[`../site.html`](../site.html)) for the animated version, or read the `.mmd` for "
+        "the diagram as text.", "",
+    ]
+    for e in entries:
+        out += [f"## {e['title']}", "", f"![{e['title']}]({e['svg']})", ""]
+        if e["desc"]:
+            out += [e["desc"], ""]
+        links = [f"[animated page]({e['page']})"]
+        if e["mmd"]:
+            links.append(f"[Mermaid source]({e['mmd']})")
+        out += [" · ".join(links), ""]
+    text = "\n".join(out).rstrip() + "\n"
+    readme = ddir / "README.md"
+    if not readme.exists() or readme.read_text(encoding="utf-8") != text:
+        readme.write_text(text, encoding="utf-8")
+    return len(entries)
+
+
+def write_course_readme(root: Path, data: Dict[str, object]) -> Optional[Path]:
+    """Write the README GitHub shows when the course folder is opened."""
+    index = root / "docs" / "index.md"
+    title = _first_h1(read(index)) if index.is_file() else ""
+    title = re.sub(r"\s*[—–-]\s*course index\s*$", "", title, flags=re.I).strip()
+    if not title or GENERIC_TITLE.match(title):
+        title = str(data["slug"]).replace("-", " ").title()
+    version = str(data.get("version") or "").strip()
+    modules = len(data["modules"])  # type: ignore[arg-type]
+    sources = len(data["sources"])  # type: ignore[arg-type]
+    diagrams = len(data["diagrams"])  # type: ignore[arg-type]
+
+    lede = (f"{modules} modules from foundation to mastery, {diagrams} diagrams, focus points "
+            f"and an interview bank, built from {sources} official sources"
+            + (f", researched against {version}" if version else "") + ".")
+    lines = [
+        f"# {title}", "", lede, "",
+        "**Start here:** [docs/index.md](docs/index.md) — reading order, level and time per "
+        "module.", "", "## In this folder", "",
+        "- [Learning path](LEARNING-PATH.md) — every module, basic → mastery, with a worked "
+        "example and a trade-off table.",
+        f"- [Diagrams](diagrams/README.md) — {diagrams} diagrams; the `.svg` previews render "
+        "here, the `.html` pages animate in a browser.",
+        "- [Focus points](FOCUS.md) — the claims worth defending in a design review.",
+        "- [Interview bank](INTERVIEW.md) — questions with answers and source ids.",
+        "- [Glossary](docs/glossary.md) — terms as this course uses them.",
+        "- [Sources](SOURCES.md) — official documentation, with retrieval dates.",
+        "- [Review](REVIEW.md) — the spot-check: what was verified, by whom, and what still "
+        "needs a human.",
+        "- [Changelog](CHANGELOG.md) — what changed and why.", "",
+        "## Viewing this on GitHub", "",
+        "The `.md` files render as pages here — start at [docs/index.md](docs/index.md). "
+        "Diagrams appear through their `.svg` previews, because GitHub shows `.html` and "
+        "`.mmd` files as text rather than drawing them. For the animated diagrams and the "
+        "searchable single-page version, download [site.html](site.html) and open it in a "
+        "browser.", "",
+    ]
+    text = "\n".join(lines)
+    readme = root / "README.md"
+    if not readme.exists() or readme.read_text(encoding="utf-8") != text:
+        readme.write_text(text, encoding="utf-8")
+    return readme
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 
@@ -909,10 +1052,15 @@ def build(root: Path, output: Optional[Path], project: str, quiet: bool) -> int:
         out = out / html_name(str(data["slug"]))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(doc, encoding="utf-8")
+    n_previews = write_diagram_gallery(root)
+    write_course_readme(root, data)
     if not quiet:
         print(f"built {out}  ({len(doc.encode('utf-8')) / 1024:.1f} KiB)")
         print(f"  {len(data['pages'])} doc page(s), {len(data['diagrams'])} diagram(s), "
               f"{len(data['modules'])} module(s), {len(data['sources'])} source(s)")
+        if n_previews:
+            print(f"  {n_previews} static SVG preview(s) + diagrams/README.md + README.md "
+                  "for GitHub")
         print(f"  open it: file://{out.resolve()}")
     return 0
 
