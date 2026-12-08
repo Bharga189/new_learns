@@ -1,0 +1,45 @@
+name: Deploy course site
+
+# learn/<slug>/ -> one self-contained HTML page per course, published to Pages.
+# The site is a build artifact: it is generated here, never committed.
+on:
+  push:
+    # add the default branch once the course is merged into it
+    branches: [agentc-deep-drive]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build every course into _site
+        run: python3 agentic/examples/build_course_site.py learn --all -o _site
+      - name: Fail rather than publish an empty site
+        run: test -f _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
