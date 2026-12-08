@@ -16,6 +16,8 @@ tool surface and follow the Freebuff-only constraint.
 | `hand_off_note.md` | Markdown | Hand-off protocol | Format and example for agent hand-offs |
 | `scratchpad.md` | Markdown | C2 Summary Memory | Scratchpad format for cross-turn / cross-agent state |
 | `ui_sign_agent_demo.py` | Python | A1 ReAct (UI sign-in) | Agentic UI sign-in flow: credential validation, token minting, token delivery |
+| `learning_content_pipeline.py` | Python | B2 Pipeline | Three-agent topic → learning-library pipeline: generates the research/curriculum/documentation prompts, hand-off notes, the human spot-check list (`REVIEW.md`), and runs quality gates G1–G4 |
+| `build_course_site.py` | Python | Output / delivery | Turns `learn/<slug>/` into one self-contained HTML course site: module nav, search, progress, embedded animated diagrams, citation chips, Sources page. No CDN, no server, no build step |
 
 ## Running the Python examples
 
@@ -37,7 +39,39 @@ python3 agent_prompt_template.py --role "backend-worker" \
   --budget 15 \
   --files "src/main/java/com/acme/Order.java" \
   --constraints "Use JPA" "Add Flyway migration"
+
+# Three-agent learning-library pipeline: print the prompts for a topic
+python3 learning_content_pipeline.py --topic "Apache Kafka" --audience "backend engineer"
+
+# Write the prompts + hand-off notes to disk, ready to paste into Freebuff
+python3 learning_content_pipeline.py --topic "Apache Kafka" --emit run/
+
+# Build the human spot-check list (P1/P2/P3 claims to verify), then check G1-G4
+python3 learning_content_pipeline.py --review ../../learn/apache-kafka
+python3 learning_content_pipeline.py --check ../../learn/apache-kafka
+
+# Verify the gate runner itself (builds a fixture, checks it, deletes it)
+python3 learning_content_pipeline.py --self-test
 ```
+
+## Browsing a finished course
+
+```bash
+cd agentic/examples
+
+# one course -> learn/<slug>/site.html
+python3 build_course_site.py ../../learn/apache-kafka
+
+# every course under learn/ -> .site/ with an index page
+python3 build_course_site.py ../../learn --all -o .site/
+
+# same thing through the pipeline helper
+python3 learning_content_pipeline.py --site ../../learn/apache-kafka
+```
+
+The result is a single HTML file per course: open it by double-click, email it, or drop it
+on any static host. Search (`/`), module progress and routing all work from `file://`;
+diagrams are embedded live and keep their animation and reduced-motion fallback.
 
 ## Running the TypeScript example
 

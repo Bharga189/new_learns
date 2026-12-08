@@ -1,0 +1,6 @@
+flowchart LR
+  A[Business method: one call site] --> B[Observation]
+  B --> C[MeterRegistry -> metric]
+  C --> P[Prometheus scrape or OTLP push]
+  B --> D[Span -> OTLP export]
+  note1[same measurement feeds both signals] -.-> B

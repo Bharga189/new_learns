@@ -1,0 +1,6 @@
+flowchart TD
+  Q{Need metrics and traces in one pipeline?}
+  Q -->|Yes| A[OTLP push: spring-boot-starter-opentelemetry]
+  Q -->|No| B[Prometheus pull: expose /actuator/prometheus]
+  A --> C[Cannot change build? OTel Java agent]
+  B --> D[Already on Zipkin? Brave + Zipkin starter]

@@ -50,6 +50,7 @@ as software engineers inside Freebuff:
 | `agentic/03-agent-communication.md` | Communication models, message schema, hand-off protocol, anti-patterns |
 | `agentic/04-freebuff-agent-architecture.md` | Freebuff runtime model, tool surface, guardrails, multi-agent simulation |
 | `agentic/05-step-by-step-guide.md` | 10-step playbook + pitfalls + agent prompt template |
+| `agentic/06-learning-content-agents.md` | Three-agent learning-library pipeline (research → curriculum → documentation), hand-off contracts, quality gates G1–G3 |
 
 ### Freebuff-only constraint
 
@@ -80,6 +81,9 @@ agentic/                            agentic developer learning material (NEW)
   03-agent-communication.md
   04-freebuff-agent-architecture.md
   05-step-by-step-guide.md
+  06-learning-content-agents.md
+learn/                              generated course libraries, one folder per topic slug
+  spring-boot-actuator-observability/  three-agent pipeline output (sources, brief, path, docs, diagrams, site.html)
 microservices/                      microservices learning material
   01-monolith-vs-microservices.md
   02-monolith-to-microservices-migration.md

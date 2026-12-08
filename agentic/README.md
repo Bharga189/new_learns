@@ -21,6 +21,9 @@ through a Freebuff client. There is no second runtime and no external orchestrat
    Freebuff runtime model, constraints, and the rules every agent must obey.
 5. [`05-step-by-step-guide.md`](05-step-by-step-guide.md) — a hands-on, ordered
    playbook for building your first agentic developer system on Freebuff.
+6. [`06-learning-content-agents.md`](06-learning-content-agents.md) — the three-agent
+   learning-library pipeline: **researcher → curriculum architect → doc producer**, with
+   ready-to-paste prompts, hand-off contracts and quality gates G1–G3.
 
 ## Quick orientation
 
@@ -45,8 +48,9 @@ through a Freebuff client. There is no second runtime and no external orchestrat
 ## Code examples
 
 Runnable code examples are in [`examples/`](examples/README.md): ReAct, Plan-and-Execute,
-Orchestrator/Worker, hand-off notes, scratchpad/memory, and an agent prompt template
-(Python + TypeScript).
+Orchestrator/Worker, hand-off notes, scratchpad/memory, an agent prompt template
+(Python + TypeScript), and the three-agent learning-content pipeline with its gate runner
+(`examples/learning_content_pipeline.py`).
 
 ## Conventions
 

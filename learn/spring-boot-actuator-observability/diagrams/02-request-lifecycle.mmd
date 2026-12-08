@@ -1,0 +1,11 @@
+sequenceDiagram
+  participant C as Client
+  participant F as Observation filter
+  participant K as Controller
+  participant M as MeterRegistry
+  participant X as Span exporter
+  C->>F: GET /api/orders
+  F->>K: handle(request)
+  K-->>F: response
+  F->>M: timer with tags
+  F->>X: span for the observation

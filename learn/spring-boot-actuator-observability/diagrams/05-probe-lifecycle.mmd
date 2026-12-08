@@ -1,0 +1,6 @@
+stateDiagram-v2
+  [*] --> Starting: liveness BROKEN, readiness REFUSING_TRAFFIC
+  Starting --> Started: context refreshed
+  Started --> Ready: startup tasks done (readiness ACCEPTING_TRAFFIC)
+  Ready --> ShuttingDown: shutdown requested (readiness REFUSING_TRAFFIC)
+  ShuttingDown --> [*]: in-flight requests finish

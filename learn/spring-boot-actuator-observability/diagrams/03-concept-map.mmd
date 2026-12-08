@@ -1,0 +1,6 @@
+flowchart TB
+  O[Micrometer Observation] --- A[Actuator endpoints]
+  O --- R[MeterRegistry]
+  O --- T[Tracer bridge: Brave or OTel]
+  R --- X[OTLP push or Prometheus scrape]
+  T --- X
