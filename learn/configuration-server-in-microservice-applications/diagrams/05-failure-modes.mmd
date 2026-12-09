@@ -1,0 +1,10 @@
+flowchart TB
+  subgraph startup[Startup]
+    S[Start] --> L[Lazy clone by default]
+    L --> F[Bad URI: first request returns 500]
+  end
+  subgraph serving[After a successful clone]
+    W[Serving from local copy] --> D[Git host down]
+    D --> T[Still serving, possibly stale]
+    T --> B[Git back: next fetch updates]
+  end

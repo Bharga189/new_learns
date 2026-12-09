@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant C as Client
+  participant S as Config server
+  participant R as Repository
+  C->>S: GET /orders/default
+  S->>R: application=orders, profile=default
+  R-->>S: property sources
+  S-->>C: environment (may activate profiles)
+  C->>S: GET /orders/prod
+  S->>R: application=orders, profile=prod
+  R-->>S: property sources
+  S-->>C: environment (merged)

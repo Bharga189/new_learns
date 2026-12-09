@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- generated from 05-failure-modes.html by build_course_site.py - edit that page, then rebuild -->
+<svg viewBox="0 0 780 380" role="img" aria-labelledby="t d" xmlns="http://www.w3.org/2000/svg">
+<style>
+:root{--ink:#0f172a;--muted:#5b6779;--accent:#2563eb;--accent2:#0f766e;--line:#cbd5e1;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:26px auto;padding:0 20px 28px}
+h1{font-size:1.2rem;margin:0 0 2px}
+h2{font-size:.95rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+ margin:22px 0 8px}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+svg{width:100%;height:auto;display:block}
+.node rect{fill:#fff;stroke:var(--line);stroke-width:1.6;rx:10}
+.node.actor rect{stroke:var(--accent);stroke-width:2}
+.node.emit rect{stroke:var(--accent2);stroke-width:2}
+.label{font:13.5px system-ui,sans-serif;fill:var(--ink)}
+.sub{font:11.5px system-ui,sans-serif;fill:var(--muted)}
+.panel{font:11px system-ui,sans-serif;fill:var(--muted);letter-spacing:.08em}
+.edge{stroke:var(--line);stroke-width:1.8;fill:none}
+.edge.flow{stroke:var(--accent);stroke-dasharray:6 6}
+.edge.feed{stroke:var(--accent2);stroke-dasharray:4 5}
+ol,ul{margin:.3em 0;padding-left:1.3em}
+li{margin:.25em 0}
+@media (prefers-reduced-motion: no-preference){
+ .pulse{animation:pulse 2.8s ease-in-out infinite}
+ .flow{animation:dash 2s linear infinite}
+ .pulse.d2{animation-delay:.7s}
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes dash{to{stroke-dashoffset:-20}}
+@media (prefers-reduced-motion: no-preference){.pulse,.flow{animation:none}}
+</style>
+<title id="t">05 · What happens when Git is down</title>
+<desc id="d">Two panels. At startup, the default lazy clone means a bad repository URI does not stop the server from starting; the first configuration request fails instead. With clone-on-start the failure moves to startup. After a successful clone, the server keeps answering from its local working copy while the Git host is down, and the next fetch updates it once the host returns.</desc>
+<text class="panel" x="20" y="20">STARTUP</text>
+<text class="panel" x="420" y="20">AFTER A SUCCESSFUL CLONE</text>
+<g class="node actor"><rect x="20" y="34" width="340" height="56" rx="10"/><text class="label" x="36" y="58">Server starts</text><text class="sub" x="36" y="73">no repository contact yet</text></g>
+<g class="node"><rect x="20" y="122" width="340" height="56" rx="10"/><text class="label" x="36" y="146">Lazy clone (default)</text><text class="sub" x="36" y="161">clone-on-start moves the failure earlier</text></g>
+<g class="node emit"><rect x="20" y="210" width="340" height="56" rx="10"/><text class="label" x="36" y="234">Bad URI → first request 500</text><text class="sub" x="36" y="249">clients see a failed fetch, not a slow server</text></g>
+<path class="edge flow" d="M190 90 V118"/>
+<path class="edge flow" d="M190 178 V206"/>
+<g class="node emit"><rect x="420" y="34" width="340" height="56" rx="10"/><text class="label" x="436" y="58">Serving from local copy</text><text class="sub" x="436" y="73">clone already on disk</text></g>
+<g class="node"><rect x="420" y="122" width="340" height="56" rx="10"/><text class="label" x="436" y="146">Git host goes down</text><text class="sub" x="436" y="161">fetch attempts fail silently</text></g>
+<g class="node pulse"><rect x="420" y="210" width="340" height="56" rx="10"/><text class="label" x="436" y="234">Still serving, possibly stale</text><text class="sub" x="436" y="249">valid responses for what the copy holds</text></g>
+<g class="node d2"><rect x="420" y="298" width="340" height="56" rx="10"/><text class="label" x="436" y="322">Git back → next fetch updates</text><text class="sub" x="436" y="337">no restart required</text></g>
+<path class="edge feed" d="M590 90 V118"/>
+<path class="edge feed" d="M590 178 V206"/>
+<path class="edge feed" d="M590 266 V294"/>
+</svg>

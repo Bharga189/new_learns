@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Two requests at startup</title>
+<style>
+:root{--ink:#0f172a;--muted:#5b6779;--accent:#2563eb;--accent2:#0f766e;--line:#cbd5e1;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:26px auto;padding:0 20px 28px}
+h1{font-size:1.2rem;margin:0 0 2px}
+h2{font-size:.95rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+ margin:22px 0 8px}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+svg{width:100%;height:auto;display:block}
+.node rect{fill:#fff;stroke:var(--line);stroke-width:1.6;rx:10}
+.node.actor rect{stroke:var(--accent);stroke-width:2}
+.node.emit rect{stroke:var(--accent2);stroke-width:2}
+.label{font:13.5px system-ui,sans-serif;fill:var(--ink)}
+.sub{font:11.5px system-ui,sans-serif;fill:var(--muted)}
+.edge{stroke:var(--line);stroke-width:1.8;fill:none}
+.edge.flow{stroke:var(--accent);stroke-dasharray:6 6}
+ol,ul{margin:.3em 0;padding-left:1.3em}
+li{margin:.25em 0}
+@media (prefers-reduced-motion: no-preference){
+ .pulse{animation:pulse 2.6s ease-in-out infinite}
+ .flow{animation:dash 1.9s linear infinite}
+ .pulse.d2{animation-delay:.6s}
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes dash{to{stroke-dashoffset:-24}}
+</style>
+</head>
+<body>
+<main>
+<h1>02 · Two requests at startup</h1>
+<figure>
+<svg viewBox="0 0 780 330" role="img" aria-labelledby="t d">
+<title id="t">02 · Two requests at startup</title>
+<desc id="d">Four steps stacked vertically: the client asks for its default profile; the response may activate more profiles; the client asks again with those profiles; the server merges property sources into the client environment.</desc>
+<g class="node actor"><rect x="20" y="12" width="420" height="58" rx="10"/><text class="label" x="36" y="36">1 · GET /orders/default</text><text class="sub" x="36" y="51">first request, default profile</text></g>
+<g class="node pulse"><rect x="20" y="92" width="420" height="58" rx="10"/><text class="label" x="36" y="116">2 · response activates profiles</text><text class="sub" x="36" y="131">e.g. spring.profiles.active=prod</text></g>
+<g class="node actor d2"><rect x="20" y="172" width="420" height="58" rx="10"/><text class="label" x="36" y="196">3 · GET /orders/prod</text><text class="sub" x="36" y="211">second request, active profiles</text></g>
+<g class="node emit"><rect x="20" y="252" width="420" height="58" rx="10"/><text class="label" x="36" y="276">4 · merged Environment</text><text class="sub" x="36" y="291">remote sources take precedence</text></g>
+<path class="edge flow" d="M230 70 V88"/>
+<path class="edge flow" d="M230 150 V168"/>
+<path class="edge flow" d="M230 230 V248"/>
+<text class="sub" x="470" y="46">the server sees the first request even</text>
+<text class="sub" x="470" y="62">when no profile is set locally</text>
+<text class="sub" x="470" y="126">this is why the second call exists,</text>
+<text class="sub" x="470" y="142">and why logs show two hits</text>
+<text class="sub" x="470" y="206">same coordinates, longer profile list</text>
+<text class="sub" x="470" y="286">local files still lose to remote ones</text>
+</svg>
+<figcaption>Boot resolves configuration twice so that profiles activated by remote values are honoured.</figcaption>
+</figure>
+<h2>What to notice</h2>
+<ol>
+<li>Two requests are normal — not a retry, not a misconfiguration.</li>
+<li>The second request uses the profile list the first response produced.</li>
+<li>Merged remote sources outrank local files unless override properties say otherwise.</li>
+</ol>
+<h2>Description</h2>
+<p>Four steps stacked vertically: the client asks for its default profile; the response may activate more profiles; the client asks again with those profiles; the server merges property sources into the client environment.</p>
+</main>
+</body>
+</html>

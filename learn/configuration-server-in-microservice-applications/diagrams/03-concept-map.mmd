@@ -1,0 +1,7 @@
+flowchart TB
+  G[Git backend] --> S[Config server]
+  J[JDBC backend] --> S
+  V[Vault backend] --> S
+  C[Composite] --> S
+  S --> P[Ordered propertySources]
+  P --> E[Client Environment]

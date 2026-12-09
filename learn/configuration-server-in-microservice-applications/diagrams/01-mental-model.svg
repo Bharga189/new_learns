@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- generated from 01-mental-model.html by build_course_site.py - edit that page, then rebuild -->
+<svg viewBox="0 0 780 270" role="img" aria-labelledby="t d" xmlns="http://www.w3.org/2000/svg">
+<style>
+:root{--ink:#0f172a;--muted:#5b6779;--accent:#2563eb;--accent2:#0f766e;--line:#cbd5e1;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:26px auto;padding:0 20px 28px}
+h1{font-size:1.2rem;margin:0 0 2px}
+h2{font-size:.95rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+ margin:22px 0 8px}
+.figure-wrap{margin:0}
+figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+svg{width:100%;height:auto;display:block}
+.node rect{fill:#fff;stroke:var(--line);stroke-width:1.6;rx:10}
+.node.actor rect{stroke:var(--accent);stroke-width:2}
+.node.emit rect{stroke:var(--accent2);stroke-width:2}
+.label{font:13.5px system-ui,sans-serif;fill:var(--ink)}
+.sub{font:11.5px system-ui,sans-serif;fill:var(--muted)}
+.edge{stroke:var(--line);stroke-width:1.8;fill:none}
+.edge.flow{stroke:var(--accent);stroke-dasharray:6 6}
+.edge.feed{stroke:var(--accent2);stroke-dasharray:4 5}
+ol,ul{margin:.3em 0;padding-left:1.3em}
+li{margin:.25em 0}
+@media (prefers-reduced-motion: no-preference){
+ .pulse{animation:pulse 2.8s ease-in-out infinite}
+ .flow{animation:dash 2s linear infinite}
+ .pulse.d2{animation-delay:.6s}
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes dash{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion: no-preference){.pulse,.flow{animation:none}}
+</style>
+<title id="t">01 · A configuration CDN with a local copy</title>
+<desc id="d">A client sends application, profile and label to a config server. The server asks an environment repository, whose Git implementation keeps a local working copy that is fetched from a remote Git host. The server returns an ordered list of property sources which becomes the client's Environment.</desc>
+<g class="node actor"><rect x="10" y="92" width="150" height="60" rx="10"/><text class="label" x="26" y="117">Client</text><text class="sub" x="26" y="132">app + profile + label</text></g>
+<g class="node actor pulse"><rect x="212" y="92" width="160" height="60" rx="10"/><text class="label" x="228" y="117">Config server</text><text class="sub" x="228" y="132">HTTP JSON on 8888</text></g>
+<g class="node"><rect x="424" y="92" width="160" height="60" rx="10"/><text class="label" x="440" y="117">Repository</text><text class="sub" x="440" y="132">Git by default</text></g>
+<g class="node emit"><rect x="620" y="16" width="150" height="62" rx="10"/><text class="label" x="634" y="40">Local copy</text><text class="sub" x="634" y="55">answers reads</text></g>
+<g class="node"><rect x="620" y="166" width="150" height="62" rx="10"/><text class="label" x="634" y="190">Remote Git</text><text class="sub" x="634" y="205">fetched, not pushed</text></g>
+<path class="edge flow" d="M160 122 H208"/>
+<path class="edge flow" d="M372 122 H420"/>
+<path class="edge feed" d="M500 88 C540 70 560 58 616 48"/>
+<path class="edge feed" d="M695 166 V82"/>
+<text class="label" x="60" y="196" fill="#5b6779">ordered propertySources → client Environment</text>
+</svg>

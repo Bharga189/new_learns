@@ -724,6 +724,11 @@ def _prose_blocks(text: str) -> List[Tuple[int, str]]:
     blocks: List[Tuple[int, str]] = []
     in_fence = False
     section = ""
+    # A document's title and lede (audience, counts, "how to read this") are metadata:
+    # they describe the file, not the subject, so no source could settle them. Real
+    # claims start once the first heading opens a section.
+    seen_heading = False
+    lede_pending = False  # the first paragraph after an H1 is the document's subtitle
 
     def _skip_run(at: int) -> int:
         """Skip the whole block, including its soft-wrapped continuation lines.
@@ -753,13 +758,22 @@ def _prose_blocks(text: str) -> List[Tuple[int, str]]:
             continue
         if s.startswith("#"):
             section = re.sub(r"^#+\s*", "", s).strip().rstrip(":").strip()
+            seen_heading = True
+            lede_pending = s.startswith("# ")
             i += 1
             continue
         if s.startswith(("|", "---", ">", "<!--")) or META_LINE.match(s):
             i += 1
             continue
+        if not seen_heading:
+            i += 1  # document preamble
+            continue
+        if lede_pending:
+            i = _skip_run(i)  # subtitle block under the title
+            lede_pending = False
+            continue
         # bibliography entries and exercise instructions assert nothing
-        if s.startswith("- [S") or re.match(r"^(acceptance|expected|task)\s*:", s, re.I):
+        if s.startswith("- [S") or re.match(r"^(acceptance|expected|task)\b[^:]{0,40}:", s, re.I):
             i = _skip_run(i)
             continue
         if PLANNING_SECTION.match(section):

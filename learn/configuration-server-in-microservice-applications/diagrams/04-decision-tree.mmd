@@ -1,0 +1,7 @@
+flowchart TD
+  Q1{More than one runtime or cluster?}
+  Q1 -->|No| A[Kubernetes ConfigMaps]
+  Q1 -->|Yes| Q2{Need versioned review and rollback?}
+  Q2 -->|Yes| B[Config Server + Git]
+  Q2 -->|No| C[Managed parameter store]
+  B --> D[Secrets? add Vault backend]

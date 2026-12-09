@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · One contract, four backends</title>
+<style>
+:root{--ink:#0f172a;--muted:#5b6779;--accent:#2563eb;--accent2:#0f766e;--line:#cbd5e1;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:26px auto;padding:0 20px 28px}
+h1{font-size:1.2rem;margin:0 0 2px}
+h2{font-size:.95rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+ margin:22px 0 8px}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+svg{width:100%;height:auto;display:block}
+.node rect{fill:#fff;stroke:var(--line);stroke-width:1.6;rx:10}
+.node.actor rect{stroke:var(--accent);stroke-width:2}
+.node.emit rect{stroke:var(--accent2);stroke-width:2}
+.label{font:13.5px system-ui,sans-serif;fill:var(--ink)}
+.sub{font:11.5px system-ui,sans-serif;fill:var(--muted)}
+.edge{stroke:var(--line);stroke-width:1.8;fill:none}
+.edge.feed{stroke:var(--accent2);stroke-dasharray:4 5}
+ol,ul{margin:.3em 0;padding-left:1.3em}
+li{margin:.25em 0}
+@media (prefers-reduced-motion: no-preference){
+ .pulse{animation:pulse 2.8s ease-in-out infinite}
+ .flow{animation:dash 2s linear infinite}
+ .pulse.d2{animation-delay:.7s}
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes dash{to{stroke-dashoffset:-20}}
+</style>
+</head>
+<body>
+<main>
+<h1>03 · One contract, four backends</h1>
+<figure>
+<svg viewBox="0 0 780 290" role="img" aria-labelledby="t d">
+<title id="t">03 · One contract, four backends</title>
+<desc id="d">Git, JDBC, Vault and a composite repository all feed one config server, which returns ordered property sources to the client Environment. The backend choice does not change the HTTP contract; it changes where values live and who can edit them.</desc>
+<g class="node emit"><rect x="40" y="16" width="180" height="58" rx="10"/><text class="label" x="56" y="40">Git backend</text><text class="sub" x="56" y="55">default, labelled</text></g>
+<g class="node"><rect x="40" y="216" width="180" height="58" rx="10"/><text class="label" x="56" y="240">JDBC backend</text><text class="sub" x="56" y="255">PROPERTIES table</text></g>
+<g class="node"><rect x="560" y="16" width="180" height="58" rx="10"/><text class="label" x="576" y="40">Vault backend</text><text class="sub" x="576" y="55">token or server auth</text></g>
+<g class="node"><rect x="560" y="216" width="180" height="58" rx="10"/><text class="label" x="576" y="240">Composite</text><text class="sub" x="576" y="255">ordered backends</text></g>
+<g class="node actor pulse"><rect x="290" y="112" width="200" height="66" rx="10"/><text class="label" x="306" y="138">Config server</text><text class="sub" x="306" y="153">application/profile/label</text></g>
+<path class="edge feed flow" d="M220 58 C260 70 270 96 288 114"/>
+<path class="edge feed flow" d="M220 232 C260 220 270 194 288 176"/>
+<path class="edge feed flow" d="M560 58 C520 70 510 96 492 114"/>
+<path class="edge feed flow" d="M560 232 C520 220 510 194 492 176"/>
+<text class="sub" x="290" y="205">decrypts {cipher} before answering</text>
+<text class="sub" x="286" y="272">client always sees the same JSON shape</text>
+</svg>
+<figcaption>Backends are pluggable; the client contract is not. Decryption happens in the server either way.</figcaption>
+</figure>
+<h2>What to notice</h2>
+<ol>
+<li>Four different storage systems, one HTTP contract for clients.</li>
+<li>Git is the default; the others are opt-in by profile or bean.</li>
+<li>Cipher values are decrypted after the backend returns them, before the client sees them.</li>
+</ol>
+<h2>Description</h2>
+<p>Git, JDBC, Vault and a composite repository all feed one config server, which returns ordered property sources to the client Environment. The backend choice does not change the HTTP contract; it changes where values live and who can edit them.</p>
+</main>
+</body>
+</html>

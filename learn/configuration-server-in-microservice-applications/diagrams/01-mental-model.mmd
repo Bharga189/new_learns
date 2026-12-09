@@ -1,0 +1,7 @@
+flowchart LR
+  C[Client] -->|app, profile, label| S[Config server]
+  S --> R[EnvironmentRepository]
+  R --> G[Local working copy]
+  G -.->|fetch on refreshRate| O[Remote Git host]
+  S --> P[Ordered propertySources]
+  P --> E[Client Environment]

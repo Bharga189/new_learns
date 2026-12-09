@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Choosing a configuration plane</title>
+<style>
+:root{--ink:#0f172a;--muted:#5b6779;--accent:#2563eb;--accent2:#0f766e;--line:#cbd5e1;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:26px auto;padding:0 20px 28px}
+h1{font-size:1.2rem;margin:0 0 2px}
+h2{font-size:.95rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+ margin:22px 0 8px}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+svg{width:100%;height:auto;display:block}
+.node rect{fill:#fff;stroke:var(--line);stroke-width:1.6;rx:10}
+.node.actor rect{stroke:var(--accent);stroke-width:2}
+.node.emit rect{stroke:var(--accent2);stroke-width:2}
+.label{font:13.5px system-ui,sans-serif;fill:var(--ink)}
+.sub{font:11.5px system-ui,sans-serif;fill:var(--muted)}
+.edge{stroke:var(--line);stroke-width:1.8;fill:none}
+.edge.flow{stroke:var(--accent);stroke-dasharray:6 6}
+ol,ul{margin:.3em 0;padding-left:1.3em}
+li{margin:.25em 0}
+@media (prefers-reduced-motion: no-preference){
+ .pulse{animation:pulse 2.8s ease-in-out infinite}
+ .flow{animation:dash 2s linear infinite}
+ .pulse.d2{animation-delay:.6s}
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes dash{to{stroke-dashoffset:-20}}
+</style>
+</head>
+<body>
+<main>
+<h1>04 · Choosing a configuration plane</h1>
+<figure>
+<svg viewBox="0 0 780 310" role="img" aria-labelledby="t d">
+<title id="t">04 · Choosing a configuration plane</title>
+<desc id="d">Two questions decide the plane: more than one runtime or cluster, and whether versioned review with rollback is required. Single-runtime single-cluster estates fit ConfigMaps; multi-runtime estates with review needs fit a config server on Git, adding Vault for secrets; otherwise a managed parameter store is enough.</desc>
+<g class="node actor"><rect x="220" y="10" width="330" height="56" rx="10"/><text class="label" x="236" y="34">More than one runtime or cluster?</text><text class="sub" x="236" y="49">the first fork in the road</text></g>
+<g class="node emit d2"><rect x="470" y="120" width="280" height="56" rx="10"/><text class="label" x="486" y="144">Need versioned review + rollback?</text><text class="sub" x="486" y="159">labels, history, audit</text></g>
+<g class="node"><rect x="20" y="120" width="230" height="60" rx="10"/><text class="label" x="36" y="144">ConfigMaps</text><text class="sub" x="36" y="159">one cluster, one runtime</text></g>
+<g class="node actor pulse"><rect x="330" y="216" width="210" height="64" rx="10"/><text class="label" x="346" y="240">Config Server + Git</text><text class="sub" x="346" y="255">HTTP for every runtime</text></g>
+<g class="node"><rect x="570" y="216" width="190" height="64" rx="10"/><text class="label" x="586" y="240">Parameter store</text><text class="sub" x="586" y="255">managed, vendor SDK</text></g>
+<path class="edge flow" d="M300 66 C280 86 250 100 210 118"/>
+<text class="sub" x="232" y="96">no</text>
+<path class="edge flow" d="M470 66 C500 86 540 100 580 118"/>
+<text class="sub" x="524" y="96">yes</text>
+<path class="edge flow" d="M560 176 C540 192 480 204 440 214"/>
+<text class="sub" x="516" y="200">yes</text>
+<path class="edge flow" d="M680 176 C670 192 660 204 654 214"/>
+<text class="sub" x="690" y="200">no</text>
+<text class="sub" x="330" y="297">secrets → add the Vault backend rather than a second system</text>
+</svg>
+<figcaption>Pick the plane by ownership and blast radius: runtime count first, review requirement second.</figcaption>
+</figure>
+<h2>What to notice</h2>
+<ol>
+<li>A single-runtime, single-cluster estate usually does not need a config server.</li>
+<li>The second question is about process — review and rollback — not features.</li>
+<li>Secrets are an add-on (Vault backend), not a reason to change plane.</li>
+</ol>
+<h2>Description</h2>
+<p>Two questions decide the plane: more than one runtime or cluster, and whether versioned review with rollback is required. Single-runtime single-cluster estates fit ConfigMaps; multi-runtime estates with review needs fit a config server on Git, adding Vault for secrets; otherwise a managed parameter store is enough.</p>
+</main>
+</body>
+</html>
